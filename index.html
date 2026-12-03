@@ -1,0 +1,1824 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NII · Mataró → Blanes</title>
+<style>
+/* Estil del prototip original: il·lustració plana, verd fosc, crema i ambre. Un sol aspecte (no canvia amb el tema del sistema). */
+:root{
+  --deep:#162e31; --panel:#19383c; --panel-2:#1f4146; --line:#587778; --cream:#fff3d3; --cream-2:#e4dec8;
+  --amber:#ffce74; --poster:#edd5ac; --ink:#183d43; --red:#c8463a;
+  --title:Georgia,"Times New Roman",serif; --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html{height:100%;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--deep);color:var(--cream);font:16px/1.45 var(--ui);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#stage{position:relative;height:100%;width:100%;margin:0 auto;overflow:hidden;background:var(--deep)}
+body{background:#0f2224}
+canvas#cv{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:rgba(16,40,42,.72);overflow-y:auto;z-index:4}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:415px;width:100%;padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+h2{font:italic bold 30px/1.05 var(--title);margin:0;text-wrap:balance}
+p{margin:0}
+.lede{color:var(--cream-2)}
+.btn{appearance:none;border:0;background:var(--amber);color:#1b3437;font:800 17px var(--ui);padding:11px 18px;border-radius:6px;cursor:pointer;touch-action:manipulation}
+.btn:hover{filter:brightness(1.05)}
+.btn:focus-visible,.sbtn:focus-visible,.ride:focus-within{outline:3px solid var(--cream);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 2px var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 140px}
+.stats{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0}
+.stats dt{color:var(--cream-2)} .stats dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.stats .total{font-size:20px;border-top:1px solid var(--line);padding-top:6px;color:var(--amber)}
+.record{font-size:14px;color:var(--cream-2)}
+.new{color:var(--amber);font-weight:800}
+.plate{align-self:flex-start;font:italic 950 34px/.9 var(--ui);letter-spacing:-.06em;color:var(--amber)}
+
+/* Portada: pòster il·lustrat (prototip) + tauler per triar vehicle */
+#menu{padding:0;background:var(--deep);align-items:stretch}
+.cover{display:flex;flex-direction:column;width:100%;min-height:100%}
+.poster{position:relative;flex:1 1 auto;min-height:56vh;background:var(--poster);color:var(--ink);overflow:hidden;isolation:isolate}
+.poster canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;object-fit:cover;object-position:center bottom}
+.poster header{padding:max(7%,calc(env(safe-area-inset-top,0px) + 18px)) 8% 0}
+.logo{margin:0;font:italic 950 clamp(64px,min(22vw,15vh),140px)/.9 var(--ui);letter-spacing:-.06em;padding-right:.1em}
+.poster header p{font-weight:750;margin-top:6px}
+.panel{background:#15393b;color:#fff0cf;padding:18px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.panel .tag{font:italic 18px/1.35 var(--title);color:var(--cream-2);max-width:46ch}
+.rides{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:0;margin:0;padding:0}
+.rides legend{font-weight:800;margin-bottom:6px;padding:0}
+.ride{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);cursor:pointer;text-align:center;font-size:13px;line-height:1.2}
+.ride input{position:absolute;opacity:0;pointer-events:none}
+.ride canvas{width:64px;height:44px}
+.ride b{font-size:13px}
+.ride small{color:var(--cream-2);font-size:11px}
+.ride:has(input:checked){border-color:var(--amber);background:#28474b;box-shadow:inset 0 0 0 1px var(--amber)}
+details{border-top:1px solid #537474;padding-top:8px}
+summary{cursor:pointer;font-weight:700}
+details p,details label{font-size:14px;color:var(--cream-2)}
+details[open] summary{margin-bottom:6px}
+.set{display:flex;flex-direction:column;gap:6px}
+.set label{display:flex;gap:8px;align-items:center}
+.set input[type=range]{flex:1;accent-color:var(--amber)}
+.set input[type=checkbox]{accent-color:var(--amber);width:18px;height:18px}
+.turn{display:none;font-weight:800}
+/* Portada sencera (com al prototip) i, després, el tauler per triar vehicle */
+#menu .poster{flex:1 0 auto;min-height:100%}
+#menu.pick .poster{display:none}
+#menu:not(.pick) .panel{display:none}
+#menu.pick .panel{flex:1 0 auto;min-height:100%;justify-content:safe center}
+.careful{font:italic 700 18px/1.2 var(--title);margin-top:10px!important;color:#8a3a2c}
+.pfoot{position:absolute;left:0;right:0;bottom:0;padding:40px 8% calc(22px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(22,46,49,0),rgba(22,46,49,.75))}
+.pfoot .btn{font-size:18px;padding:13px 22px}
+@media (orientation:landscape) and (pointer:coarse){ .turn{display:block} }
+@media (max-height:500px){ .panel .tag{display:none} .panel{gap:9px} }
+
+#tops{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));display:flex;gap:6px;z-index:3}
+.sbtn{width:38px;height:38px;border-radius:6px;border:1px solid var(--line);background:rgba(23,54,56,.88);color:var(--cream);font:700 15px var(--ui);cursor:pointer;display:grid;place-items:center;padding:0}
+#touch{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:2}
+.coarse #touch{display:flex}
+#touch .grp{display:flex;gap:10px;pointer-events:auto}
+.tb{width:66px;height:66px;border-radius:50%;background:rgba(23,47,53,.55);border:2px solid rgba(255,241,202,.6);color:#fff1ca;font:800 14px var(--ui);display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tb.on{background:rgba(255,241,202,.3)}
+.tb.gas{background:rgba(255,206,116,.5);color:#1b3437} .tb.gas.on{background:rgba(255,206,116,.95)}
+.tb.brk{background:rgba(233,222,209,.45);color:#1b3437} .tb.brk.on{background:rgba(233,222,209,.9)}
+.tb svg{width:26px;height:26px;fill:currentColor}
+@media (max-height:500px){ .tb{width:56px;height:56px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="Carretera N-II entre Mataró i Blanes"></canvas>
+
+  <div id="tops">
+    <button class="sbtn" id="bMute" type="button" aria-label="So">♪</button>
+    <button class="sbtn" id="bPause" type="button" aria-label="Pausa">II</button>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div class="grp">
+      <div class="tb" data-k="left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8z"/></svg></div>
+      <div class="tb" data-k="right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8z"/></svg></div>
+    </div>
+    <div class="grp">
+      <div class="tb brk" data-k="down">FRE</div>
+      <div class="tb gas" data-k="up">GAS</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="menu">
+    <div class="cover">
+      <article class="poster" aria-label="NII, Mataró → Blanes">
+        <canvas id="art" width="540" height="960" aria-hidden="true"></canvas>
+        <header><h1 class="logo">NII</h1><p>Mataró → Blanes</p><p class="careful">Condueix amb prudència</p></header>
+        <footer class="pfoot"><button class="btn" id="bEnter" type="button">Entra al joc</button></footer>
+      </article>
+      <section class="panel">
+        <p class="tag">Surts de Mataró amb el mar a la dreta. El tren et passa pel costat i, en algun poble camí de Blanes, s'encenen els fars. On et farà fosc aquesta vegada?</p>
+        <fieldset class="rides" id="rides">
+          <legend>Vehicle</legend>
+          <label class="ride"><input type="radio" name="ride" value="simca"><canvas width="128" height="88" data-ride="simca"></canvas><b>Simca 1200</b><small>Equilibrat</small></label>
+          <label class="ride"><input type="radio" name="ride" value="600"><canvas width="128" height="88" data-ride="600"></canvas><b>SEAT 600</b><small>Lent i àgil</small></label>
+          <label class="ride"><input type="radio" name="ride" value="impala"><canvas width="128" height="88" data-ride="impala"></canvas><b>Montesa Impala</b><small>Ràpida i estreta</small></label>
+        </fieldset>
+        <details>
+          <summary>Instruccions</summary>
+          <p id="keysTxt">Fletxes o WASD per conduir, Espai per frenar, H per tocar el clàxon i P per fer una pausa.</p>
+          <p>Avança els camions pel carril contrari quan vegis forat. Als pobles el límit és 50 i fora, 80: si un radar et caça, 10 minuts de multa. Para als semàfors en vermell (15 s). Passa pels bidons per omplir el dipòsit i pels llamps per carregar el turbo, que es gasta pel carril contrari. Els xocs fan malbé el vehicle.</p>
+        </details>
+        <details>
+          <summary>Ajustaments</summary>
+          <div class="set">
+            <label><input id="optMusic" type="checkbox"> Banda sonora</label>
+            <label><input id="optAmbient" type="checkbox"> So ambiental</label>
+            <label>Sensibilitat <input id="optSens" type="range" min="0.6" max="2" step="0.1"></label>
+          </div>
+        </details>
+        <p class="record" id="recMenu"></p>
+        <p class="turn">Posa el mòbil en vertical per jugar.</p>
+        <div><button class="btn" id="bStart" type="button">Comença la ruta</button></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause" hidden>
+    <div class="card">
+      <h2>Ruta en pausa</h2>
+      <p class="lede" id="pauseInfo"></p>
+      <div class="row">
+        <button class="btn" id="bResume" type="button">Continua</button>
+        <button class="btn ghost" id="bRestart" type="button">Torna a Mataró</button>
+      </div>
+      <button class="btn ghost" id="bMenu" type="button">Canvia de vehicle</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="end" hidden>
+    <div class="card">
+      <div class="plate" id="endPlate">NII</div>
+      <h2 id="endTitle">Has arribat a Blanes</h2>
+      <p class="lede" id="endLede"></p>
+      <dl class="stats" id="endStats"></dl>
+      <p class="record" id="endRec"></p>
+      <div class="row">
+        <button class="btn" id="bAgain" type="button">Torna-hi</button>
+        <button class="btn ghost" id="bEndMenu" type="button">Canvia de vehicle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+// N-II Mataró–Blanes · Constants del món, recorregut i valors ajustables
+// ---------- Valors ajustables ----------
+// Tot el que es pot afinar del joc és aquí. Unitats: km/h, segons i píxels de món.
+const TUNING = {
+  accel: 36,              // acceleració amb el gas (km/h per segon, a velocitat 0)
+  accelFalloff: 152,      // a quina velocitat l'acceleració arriba a zero
+  coastDecel: 7,          // frenada sense gas
+  brakeDecel: 78,         // frenada amb el fre
+  topSpeed: 150,
+  offroadSpeed: 35,       // per sobre d'aquesta velocitat, fora de l'asfalt frena
+  offroadDecel: 55,
+  steerSpeed: 240,        // velocitat lateral màxima (px/s)
+  steerResponse: 9,
+  dragSteer: 4,           // arrossegar el dit tota l'amplada de la pantalla mou 4 mitges calçades (× sensibilitat)
+  curvePush: 1.1,         // quant t'empeny la corba cap a fora (corbes més marcades des de la v0.7)
+  dmgHeadOn: 36, dmgRear: 16, dmgRail: 4,
+  invulnTime: 1.5,        // segons sense nous xocs després d'un cop
+  townLimit: 50, roadLimit: 80,
+  radarMargin: 5,         // km/h de tolerància dels radars
+  fineRadar: 600,         // multa del radar: 10 minuts (decisió de l'usuari, 2026-11-26)
+  fineRedLight: 15, fineCyclist: 10, fineYield: 15, yieldSpeed: 40, rbCarChance: 0.6, // segons de penalització
+  fineEmptyTank: 15,      // segons perduts si et quedes sense benzina
+  lightChance: 0.7,       // probabilitat que un semàfor es posi vermell en arribar-hi
+  lightTriggerDist: 720, amberTime: 1.9, redMin: 5, redMax: 7.5,
+  spawnAhead: 5000,       // distància a què apareix el trànsit nou
+  ownTraffic: [5, 7],     // vehicles al teu sentit [fora, dins dels pobles]
+  oncomingTraffic: [7, 9],
+  fuelPerKm: 6.4,         // % de dipòsit per km (amb 100% fas uns 15 km)
+  turboTime: 4,           // segons de turbo per cada llamp
+  turboBoost: 30,         // km/h de més mentre avances pel carril contrari amb turbo
+  nightFade: 1500         // px de transició entre el dia i la nit
+};
+
+// Vehicles que pot triar el jugador (com al prototip original)
+const RIDES = {
+  simca:  { name: 'Simca 1200',     w: 30, h: 52, top: 145, accel: 1.0,  steer: 1.0,  engine: ['triangle', 38, 1.8] },
+  '600':  { name: 'SEAT 600',       w: 26, h: 44, top: 115, accel: 0.85, steer: 1.1,  engine: ['square', 29, 1.35] },
+  impala: { name: 'Montesa Impala', w: 12, h: 30, top: 130, accel: 1.25, steer: 1.35, engine: ['sawtooth', 82, 3.2] }
+};
+
+// ---------- Geometria del món ----------
+let W = 480;                 // amplada lògica (canvia segons l'orientació de la pantalla)
+let H = 800, sc = 1, dpr = 1;
+const KM = 3000;             // px per km de carretera
+const K = 7;                 // px/s per km/h
+const ROAD_L = 120, LANE = 76, MID = ROAD_L + LANE, ROAD_R = MID + LANE; // 120 / 196 / 272
+const SHO_R = 299, RAIL_L = 306, RAIL_R = 352, SAND_L = 356;
+const ON_X = ROAD_L + LANE / 2, OWN_X = MID + LANE / 2, BIKE_X = 287;
+const T = 120;               // alçada d'un tram de decorat
+
+// ---------- Recorregut ----------
+// Les posicions venen del prototip original («unitats de circuit»). 1 unitat = 11,36 m:
+// així els punts quilomètrics de les benzineres (PK 647, 660,7 i 674,2) quadren amb la N-II real.
+const U = 34.08;             // px de món per unitat del prototip
+const PK0 = 644.1;           // punt quilomètric de la N-II a la sortida de Mataró
+const ROUTE_UNITS = 3080;
+const FINISH = ROUTE_UNITS * U;
+// [poble, lloc emblemàtic, tipus de lloc, inici (unitats), part del tram que és zona urbana]
+const STOPS = [
+  ['Mataró', 'Port de Mataró', 'port', 0, 0.65],
+  ['Sant Andreu de Llavaneres', 'Port Balís', 'port', 390, 0.35],
+  ['Sant Vicenç de Montalt', 'Passeig marítim', 'beach', 570, 0.42],
+  ["Caldes d'Estrac", 'Passeig dels Anglesos', 'villa', 720, 0.75],
+  ['Arenys de Mar', 'Port pesquer', 'port', 900, 0.7],
+  ['Canet de Mar', 'Vila modernista', 'villa', 1200, 0.68],
+  ['Sant Pol de Mar', 'Ermita de Sant Pau', 'chapel', 1480, 0.43],
+  ['Calella', 'Far de Calella', 'light', 1730, 0.55],
+  ['Pineda de Mar', 'Platja dels Pescadors', 'beach', 2030, 0.85],
+  ['Santa Susanna', 'Passeig de les Dunes', 'hotel', 2300, 0.52],
+  ['Malgrat de Mar', 'Plana de la Tordera', 'fields', 2500, 0.44],
+  ['Blanes', 'Sa Palomera', 'rock', 2830, 1.2]
+];
+const TOWNS = STOPS.map(([name, place, kind, at, part], i) => {
+  const next = STOPS[i + 1] ? STOPS[i + 1][3] : ROUTE_UNITS;
+  return { name, place, kind, i, a: (i === 0 ? -100 : at) * U, b: (at + (next - at) * part) * U, at: at * U };
+});
+const townAt = d => { for (const t of TOWNS) if (d >= t.a && d < t.b) return t; return null; };
+const stopAt = d => { let s = TOWNS[0]; for (const t of TOWNS) if (d >= t.at) s = t; return s; };
+const limitAt = d => townAt(d) ? TUNING.townLimit : TUNING.roadLimit;
+const pkAt = d => PK0 + d / KM;
+const RADAR_KM = [3.5, 9.0, 12.0, 19.0, 25.0, 31.2];
+const LIGHT_KM = [1.2, 11.0, 14.6, 20.4, 21.1, 24.2, 29.2, 33.4];
+
+// Elements del prototip, en unitats de circuit
+const HARBOURS = [{ at: 107, size: 62 }, { at: 454, size: 48 }, { at: 1050, size: 72 }];
+const COVES = [[326, 42], [1420, 63], [1600, 45], [1672, 32], [1814, 55], [2965, 57]];
+const JUNCTIONS = [[175, 'street'], [445, 'stream'], [630, 'street'], [805, 'stream'], [915, 'circle'], [1015, 'C-61'], [1110, 'street'],
+  [1280, 'stream'], [1535, 'stream'], [1850, 'street'], [2120, 'circle'], [2395, 'bypass'], [2615, 'stream'], [2770, 'bypass'], [2935, 'circle']];
+const FUEL_STOPS = [[255, 'Sant Simó · PK 647'], [1380, 'Canet · PK 660,7'], [2650, 'Malgrat · PK 674,2']];
+const TURBO_EVERY = 293, TURBO_FROM = 105;
+
+// Línia de costa: distància (px de món des de la línia central) on comença el mar
+function shoreAt(d) {
+  const u = d / U;
+  let edge = 2.8 + 0.29 * Math.sin(u / 42) + 0.22 * Math.cos(u / 28);
+  for (const [at, size] of COVES) { const t = (u - at) / size; if (Math.abs(t) < 1) edge -= 0.98 * (1 + Math.cos(Math.PI * t)) / 2; }
+  for (const h of HARBOURS) { const t = Math.abs(u - h.at) / h.size; if (t < 1) edge += (1.69 - edge) * Math.min(1, (1 - t) * 6); }
+  return Math.max(168, Math.max(1.59, edge) * 76);
+}
+// Relleu: pujada forta del Capaspre (entre Sant Pol i Calella, on hi ha el far) i desnivells suaus a tot el recorregut
+function heightAt(d) {
+  const u = d / U;
+  return 240 * Math.exp(-((u - 1655) ** 2) / 4600) + 40 * Math.exp(-((u - 1560) ** 2) / 1500)
+    + 22 * (1 + Math.sin(u / 23)) + 8 * (1 + Math.sin(u / 9.5 + 1.3)) + 24 * (1 + Math.sin(u / 61 + 0.4));
+}
+
+// Traçat de la carretera, digitalitzat sobre el mapa al prototip original
+const COURSE = [[88, 850], [141, 802], [192, 778], [280, 752], [321, 728], [389, 688], [447, 661], [475, 640], [488, 635], [499, 626], [510, 621], [517, 619], [529, 619], [539, 615], [544, 607], [551, 602], [575, 594], [628, 573], [710, 540], [756, 528], [784, 508], [810, 498], [836, 491], [863, 489], [884, 479], [906, 462], [940, 437], [982, 401], [1058, 364], [1137, 332], [1192, 308], [1227, 275], [1264, 225], [1285, 190], [1311, 163], [1360, 132], [1415, 124], [1470, 107]];
+const COURSE_LEN = [0];
+for (let i = 1; i < COURSE.length; i++) COURSE_LEN.push(COURSE_LEN[i - 1] + Math.hypot(COURSE[i][0] - COURSE[i - 1][0], COURSE[i][1] - COURSE[i - 1][1]));
+function mapPoint(d) {
+  const t = Math.max(0, Math.min(COURSE_LEN[COURSE_LEN.length - 1], (d / U) * COURSE_LEN[COURSE_LEN.length - 1] / ROUTE_UNITS));
+  let i = 1; while (i < COURSE_LEN.length - 1 && COURSE_LEN[i] < t) i++;
+  const f = (t - COURSE_LEN[i - 1]) / (COURSE_LEN[i] - COURSE_LEN[i - 1]);
+  return [COURSE[i - 1][0] + f * (COURSE[i][0] - COURSE[i - 1][0]), COURSE[i - 1][1] + f * (COURSE[i][1] - COURSE[i - 1][1])];
+}
+
+// Corbes: desplaçament lateral de la carretera per a cada tram de SEG px, suavitzat.
+// curveAt(n) és la curvatura (segona diferència), que fan servir la càmera i l'empenta a les corbes.
+const SEG = 40;
+const ROAD_LAT = (() => {
+  const n = Math.ceil((FINISH + 14000) / SEG) + 2, raw = new Float64Array(n), out = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const p = mapPoint(k * SEG); raw[k] = (p[1] - 850 + (p[0] - 88) * 0.54) * 3; }
+  const R = 30, wts = []; let sum = 0; // poc suavitzat: les corbes segueixen el traçat del GPS
+  for (let j = -R; j <= R; j++) { const w = Math.exp(-(j * j) / (2 * (R / 2.5) ** 2)); wts.push(w); sum += w; }
+  for (let k = 0; k < n; k++) { let s = 0; for (let j = -R; j <= R; j++) s += wts[j + R] * raw[clampI(k + j, 0, n - 1)]; out[k] = s / sum; }
+  const d2 = []; for (let k = 1; k < n - 1; k++) d2.push(Math.abs(out[k + 1] - 2 * out[k] + out[k - 1]));
+  d2.sort((a, b) => a - b);
+  const scale = 0.7 / (d2[Math.floor(d2.length * 0.97)] || 1);
+  for (let k = 0; k < n; k++) out[k] *= scale;
+  // revolts del Capaspre: corbes en S mentre puja cap al far de Calella
+  for (let k = 0; k < n; k++) { const u = k * SEG / U; if (u > 1500 && u < 1720) out[k] += 90 * Math.sin(Math.PI * (u - 1500) / 220) ** 2 * Math.sin(2 * Math.PI * k / 70); }
+  return out;
+  function clampI(v, a, b) { return v < a ? a : v > b ? b : v; }
+})();
+const curveAt = n => n < 1 || n >= ROAD_LAT.length - 1 ? 0 : ROAD_LAT[n + 1] - 2 * ROAD_LAT[n] + ROAD_LAT[n - 1];
+
+// Funcions d'ajuda genèriques
+// ---------- Helpers ----------
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function shade(h, f) { const [r, g, b] = hexRgb(h); const m = f < 0 ? 0 : 255, k = Math.abs(f); return `rgb(${Math.round(r + (m - r) * k)},${Math.round(g + (m - g) * k)},${Math.round(b + (m - b) * k)})`; }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const fmtTime = s => { const m = Math.floor(s / 60), r = s - m * 60; return `${String(m).padStart(2, '0')}:${r.toFixed(1).padStart(4, '0')}`; };
+// penalització en text: «+15 s», «+10 min» o «+10 min 15 s»
+const fmtPen = s => { const m = Math.floor(s / 60), r = Math.round(s - m * 60); return m ? `${m} min${r ? ` ${r} s` : ''}` : `${r} s`; };
+const fmtKm = px => (Math.max(0, px) / KM).toFixed(1).replace('.', ',');
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+// So sintetitzat amb WebAudio: motor segons el vehicle, mar, música, tren, xocs i avisos
+// ---------- Audio ----------
+let AC = null, eng = null, master = null, sea = null, muted = store('n2-mute') === '1';
+const audioOpts = { music: store('n2-music') !== '0', ambient: store('n2-ambient') !== '0' };
+let lastBeat = -1;
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(AC.destination);
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0;
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start();
+    eng = { o, o2, f, g };
+    // remor del mar: soroll filtrat en bucle (com al prototip)
+    const buf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), data = buf.getChannelData(0);
+    let sm = 0; for (let i = 0; i < data.length; i++) { sm = 0.94 * sm + 0.06 * (Math.random() * 2 - 1); data[i] = sm; }
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    sea = AC.createGain(); sea.gain.value = 0; src.connect(sea); sea.connect(master); src.start();
+  } catch (e) { AC = null; }
+}
+const GEARS = [0, 28, 52, 78, 104, 150];
+function engineTick() {
+  if (!eng) return;
+  const v = P.v; let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
+  const frac = (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]);
+  const [type, base, k] = RIDES[P.ride].engine;
+  const f = base * 0.7 + frac * base * 1.4 + gi * 6 + v * k * 0.15;
+  const t = AC.currentTime;
+  if (eng.o2.type !== type) eng.o2.type = type;
+  eng.o.frequency.setTargetAtTime(f, t, 0.06); eng.o2.frequency.setTargetAtTime(f * 0.5, t, 0.06);
+  eng.f.frequency.setTargetAtTime(380 + frac * 500 + (inp.up ? 200 : 0), t, 0.08);
+  const on = state === 'play' || state === 'count' || state === 'win';
+  eng.g.gain.setTargetAtTime(on && audioOpts.ambient ? 0.045 + (inp.up ? 0.03 : 0) : 0, t, 0.1);
+  if (sea) sea.gain.setTargetAtTime(on && audioOpts.ambient ? 0.22 + 0.1 * Math.sin(wall * 0.65) : 0, t, 0.3);
+  // banda sonora del prototip: una melodia de 16 temps
+  if (on && audioOpts.music) {
+    const beat = Math.floor(wall / 0.34);
+    if (beat !== lastBeat) {
+      lastBeat = beat;
+      const melody = [220, 0, 329.63, 392, 293.66, 0, 261.63, 329.63, 196, 0, 293.66, 349.23, 261.63, 0, 246.94, 196];
+      if (melody[beat % 16]) tone(melody[beat % 16], 0.31, 'sine', 0.06);
+      if (beat % 4 === 0) tone(beat % 16 < 8 ? 110 : 98, 0.56, 'triangle', 0.05);
+    }
+  }
+}
+function tone(f, dur, type = 'square', vol = 0.12, delay = 0) {
+  if (!AC) return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(dur, vol, freq) {
+  if (!AC) return;
+  const n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+const beep = (f, d, delay) => tone(f, d, 'square', 0.08, delay);
+const crash = big => { noiseBurst(big ? 0.7 : 0.4, big ? 0.9 : 0.6, 1400); tone(70, 0.3, 'sine', 0.4); };
+// bandes sonores de la vora: cops greus i curts (i una vibració breu al mòbil)
+const rumble = () => {
+  noiseBurst(0.06, 0.8, 900); tone(110, 0.06, 'square', 0.13); tone(220, 0.04, 'square', 0.05); // prou agut perquè se senti als altaveus del mòbil
+  try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+};
+const shutter = () => { noiseBurst(0.03, 0.5, 6000); tone(1800, 0.05, 'square', 0.05); }; // flaix del radar
+const scrape = () => noiseBurst(0.3, 0.35, 3200);
+const chime = () => { tone(660, 0.18, 'triangle', 0.08); tone(880, 0.25, 'triangle', 0.08, 0.12); };
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, i * 0.13));
+let hornCd = 0;
+function horn(dur = 0.35, f = 392) { if (!AC || hornCd > 0) return; hornCd = dur + 0.15; tone(f, dur, 'square', 0.07); tone(f * 1.26, dur, 'square', 0.05); }
+const pickup = f => tone(f, 0.18, 'sine', 0.12);
+// xiulet del tren: acord agut de tres notes, dos tocs (llarg-curt-llarg) amb una mica d'alè
+function trainHorn() {
+  if (!AC) return;
+  for (const [at, dur] of [[0, 0.7], [0.85, 0.35], [1.3, 1.1]]) {
+    const t = AC.currentTime + at;
+    for (const f of [622, 784, 932]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.08);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.06); g.gain.setValueAtTime(0.05, t + dur - 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    const n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.min(1, k / 800, (n - k) / 2000);
+    const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = 2400; fl.Q.value = 1.5; g.gain.value = 0.05;
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t);
+  }
+}
+const trainBell = () => { if (!audioOpts.ambient) return; tone(550, 0.2, 'sine', 0.06); tone(720, 0.15, 'triangle', 0.04); };
+
+// Lògica de joc: estat, trànsit, trens, jugador, regles i semàfors
+// ---------- State ----------
+let state = 'menu';          // menu | count | play | pause | over | win
+let P, cars, trains, parts, toasts, radars, lights, items, banner, clock, penalty, fines, crashes, countT, shake, flash, prevTown, endTimer, trainT, accident, jams, trainTown, ticket, rounds;
+let night = { a: -1e9, b: -1e9, town: null }; // tram on es fa fosc en aquesta partida
+let rideId = store('n2-ride') in RIDES ? store('n2-ride') : 'simca';
+let wall = 0;                // ambient time (waves)
+const inp = { up: false, down: false, left: false, right: false, dragDX: 0 };
+
+function reset() {
+  const R = RIDES[rideId];
+  P = { x: OWN_X, d: 0, v: 0, vx: 0, dmg: 0, inv: 0, railCd: 0, brake: false, horn: 0, bikeCd: 0,
+    ride: rideId, w: R.w, h: R.h, fuel: 100, turbo: 0, stall: 0, blink: 0, blinkT: 0, hazardT: 0, rumble: false, rumbleT: 0 };
+  items = FUEL_STOPS.map(([u, name]) => ({ type: 'fuel', d: u * U, x: MID + 55, name, taken: false }));
+  for (let u = TURBO_FROM; u < ROUTE_UNITS; u += TURBO_EVERY) items.push({ type: 'turbo', d: u * U, x: MID + 33, taken: false });
+  chooseNight();
+  cars = []; trains = []; parts = []; toasts = [];
+  radars = RADAR_KM.map(k => ({ d: k * KM, lim: limitAt(k * KM) }));
+  lights = LIGHT_KM.map(k => ({ d: k * KM, st: 'g', t: 0, will: Math.random() < TUNING.lightChance, trig: false, red: 0 }));
+  banner = null; clock = 0; penalty = 0; fines = 0; crashes = 0; accident = null; ticket = null; countT = 0; shake = 0; flash = 0;
+  prevTown = townAt(0); endTimer = 0; trainT = 4; trainTown = null;
+  jams = chooseJams();
+  rounds = JUNCTIONS.filter(([, t]) => t === 'circle').map(([u]) => ({ d: u * U + 150, sent: false, told: false })); // centre de l'illeta
+  for (let i = 0; i < 30; i++) spawnTick(true);
+}
+
+// ---------- Traffic ----------
+// Flota d'època, com al prototip original
+const TYPES = {
+  saloon: { w: 30, h: 52, v: [52, 68] },
+  six:    { w: 26, h: 44, v: [45, 60] },   // SEAT 600
+  moto:   { w: 12, h: 28, v: [48, 62] },   // Montesa Impala
+  coach:  { w: 40, h: 124, v: [38, 48] },
+  truck:  { w: 40, h: 118, v: [40, 52] },
+  police: { w: 30, h: 52, v: [55, 70] },
+  fire:   { w: 40, h: 100, v: [45, 55] },
+  bike:   { w: 12, h: 26, v: [20, 27] }
+};
+const PAINTS = ['#deb571', '#85b3aa', '#bf776d', '#7f97bb', '#c7cbd3', '#e9e2c8', '#5f7f86'];
+function makeCar(dir, d, kind) {
+  if (!kind) {
+    const r = Math.random();
+    kind = dir > 0
+      ? (r < .18 ? 'truck' : r < .3 ? 'coach' : r < .46 ? 'six' : r < .55 ? 'moto' : r < .58 ? 'fire' : r < .62 ? 'police' : 'saloon')
+      : (r < .1 ? 'truck' : r < .18 ? 'coach' : r < .34 ? 'six' : r < .42 ? 'moto' : r < .45 ? 'fire' : r < .5 ? 'police' : 'saloon');
+  }
+  const t = TYPES[kind];
+  const v = rnd(t.v[0], t.v[1]) + (dir < 0 ? 10 : 0);
+  const x = kind === 'bike' ? BIKE_X : dir > 0 ? OWN_X : ON_X;
+  const col = kind === 'fire' ? '#c14c3d' : kind === 'police' ? '#ececd8'
+    : kind === 'bike' ? ['#e0614f', '#3f7fb0', '#e8b84a', '#4f9a74'][Math.floor(rnd(0, 4))]
+    : PAINTS[Math.floor(rnd(0, PAINTS.length))];
+  return { kind, w: t.w, h: t.h, dir, d, x, x0: x, v, base: v, col, crashed: 0, rot: 0, spin: 0, flashT: 0, brake: false, wob: 0, blink: 0, hazard: false };
+}
+function laneFree(x, d, gap) {
+  for (const c of cars) if (Math.abs(c.x0 - x) < 20 && Math.abs(c.d - d) < gap + c.h / 2) return false;
+  return true;
+}
+let platoon = 0;
+function spawnTick(initial) {
+  const top = P.d + TUNING.spawnAhead;
+  const ahead = c => c.d > P.d - 100;
+  const inTown = !!townAt(P.d + 600);
+  const own = cars.filter(c => c.dir > 0 && c.kind !== 'bike' && !c.crashed && ahead(c)).length;
+  const onc = cars.filter(c => c.dir < 0 && !c.crashed && c.d > P.d - 300).length;
+  const bikes = cars.filter(c => c.kind === 'bike').length;
+  if (own < TUNING.ownTraffic[inTown ? 1 : 0]) {
+    const d = initial ? P.d + 300 + Math.random() * 4800 : top + rnd(0, 900);
+    if (laneFree(OWN_X, d, 220)) cars.push(makeCar(1, d));
+  }
+  if (onc < TUNING.oncomingTraffic[inTown ? 1 : 0]) {
+    const last = cars.filter(c => c.dir < 0).reduce((m, c) => Math.max(m, c.d), -1e9);
+    // platoons: a few cars close together, then a gap you can overtake in
+    let d = Math.max(top + 100, last + (platoon > 0 ? rnd(150, 240) : rnd(650, 1500)));
+    if (initial) d = P.d + 400 + Math.random() * 4800;
+    if (laneFree(ON_X, d, 160)) { cars.push(makeCar(-1, d)); platoon = platoon > 0 ? platoon - 1 : Math.floor(rnd(0, 3)); }
+  }
+  if (bikes < 2 && !inTown && Math.random() < 0.02) {
+    const d = initial ? P.d + 500 + Math.random() * 4000 : top + rnd(0, 400);
+    if (laneFree(BIKE_X, d, 120)) cars.push(makeCar(1, d, 'bike'));
+  }
+}
+
+// Caravanes: en un o dos pobles a l'atzar, un vehicle lent fa cua fins a la cruïlla on es desvien
+function chooseJams(n = Math.random() < 0.4 ? 2 : 1) {
+  const pool = TOWNS.filter(t => t.i > 0 && t.i < TOWNS.length - 1 && t.b - t.a > 2400);
+  const out = [];
+  while (out.length < n && pool.length) {
+    const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const start = t.a + 300;
+    const j = JUNCTIONS.map(([u]) => u * U).find(d => d > start + 1500 && d < t.b + 1500);
+    out.push({ town: t, start, exit: j || Math.min(t.b, start + 2200), spawned: false, told: false });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+function spawnJam(jam) {
+  jam.spawned = true;
+  const n = 9 + Math.floor(rnd(0, 4)), lead = jam.start + n * 82;
+  cars = cars.filter(c => !(c.dir > 0 && c.kind !== 'bike' && c.d > jam.start - 200 && c.d < lead + 300));
+  const L = makeCar(1, lead, Math.random() < 0.5 ? 'truck' : 'coach');
+  L.base = L.v = 13; L.jam = jam; L.willTurn = true; cars.push(L);
+  for (let k = 0; k < n; k++) {
+    const c = makeCar(1, jam.start + k * 82 + rnd(-6, 6), Math.random() < 0.3 ? 'six' : 'saloon');
+    c.v = 13; c.jam = jam; c.willTurn = Math.random() < 0.65; cars.push(c);
+  }
+}
+// Un vehicle del teu sentit avança el de davant si el carril contrari és lliure (només fora dels pobles)
+function canOvertake(c) {
+  if (townAt(c.d) || townAt(c.d + 1400)) return false;
+  if (P.x < MID + 10 && P.d > c.d - 300 && P.d < c.d + 1400) return false;
+  for (const o of cars) {
+    if (o === c) continue;
+    if (o.dir < 0 && o.d > c.d - 100 && o.d < c.d + 2200) return false;
+    if (o.dir > 0 && o.ot && Math.abs(o.d - c.d) < 600) return false;
+  }
+  return true;
+}
+function updateCars(dt) {
+  for (const j of jams) {
+    if (!j.spawned && j.start - P.d < 5600 && j.start - P.d > 0) spawnJam(j);
+    if (!j.told && j.start - P.d < 900 && j.start - P.d > 0) { j.told = true; toast(`Caravana a ${j.town.name}`, '#2f5d7a'); }
+  }
+  // rotondes: a vegades un cotxe hi entra des de la cruïlla i se't posa davant (per això cal cedir el pas)
+  for (const rb of rounds) if (!rb.sent && rb.d - P.d < 1600 && rb.d - P.d > 500) {
+    rb.sent = true;
+    if (Math.random() < TUNING.rbCarChance && laneFree(OWN_X, rb.d + 70, 140)) {
+      const c = makeCar(1, rb.d + 70, Math.random() < 0.5 ? 'saloon' : 'six');
+      c.x = ROAD_L - 50; c.x0 = OWN_X; c.v = 14; c.merge = true; c.blink = 1; cars.push(c);
+    }
+  }
+  for (const c of cars) {
+    if (c.crashed) {
+      c.crashed += dt; c.v = Math.max(0, c.v - 70 * dt); c.rot += c.spin * dt; c.spin *= Math.pow(0.15, dt);
+      c.d += c.dir * c.v * K * dt;
+      if (Math.random() < dt * 6) parts.push({ x: c.x + rnd(-6, 6), d: c.d, vx: rnd(-8, 8), vd: rnd(10, 30), life: 1.4, max: 1.4, col: 'smoke', s: rnd(5, 9) });
+      continue;
+    }
+    let target = c.base;
+    if (townAt(c.d)) target = Math.min(target, c.kind === 'bike' ? 22 : c.dir > 0 ? 46 : 50);
+    // follow whatever is in front in the same lane
+    let gapMin = 1e9, front = null;
+    for (const o of cars) {
+      if (o === c || o.dir !== c.dir || Math.abs(o.x - c.x) > 30) continue;
+      const g = (o.d - c.d) * c.dir - (o.h + c.h) / 2;
+      if (g > -10 && g < gapMin) { gapMin = g; front = o; }
+    }
+    if (c.dir > 0 && Math.abs(P.x - c.x) < 32) {
+      const g = (P.d - c.d) - (P.h + c.h) / 2;
+      if (g > -10 && g < gapMin) { gapMin = g; front = { v: P.v }; }
+    }
+    const want = 26 + c.v * 0.9;
+    if (front && gapMin < want) target = Math.min(target, gapMin < want * 0.5 ? front.v * 0.7 : front.v);
+    c.hazard = !!(front && front.crashed && gapMin < want * 1.5); // s'aturen darrere un accident amb els llums d'emergència
+    // traffic lights
+    for (const L of lights) {
+      if (L.st === 'g') continue;
+      const line = c.dir > 0 ? L.d - c.h / 2 - 6 : L.d + 80 + c.h / 2;
+      const dist = (line - c.d) * c.dir;
+      if (dist > -2 && dist < 280 && (L.st === 'r' || dist > 50)) target = Math.min(target, dist < 6 ? 0 : dist * 0.22);
+    }
+    // oncoming drivers react when you're in their lane
+    if (c.dir < 0) {
+      const g = c.d - P.d;
+      const inLane = Math.abs(P.x - c.x) < 40;
+      if (inLane && g > 0 && g < 520) { c.flashT = 0.3; target = Math.min(target, 34); if (g < 380 && Math.random() < dt * 1.5) horn(0.25, 330); }
+      if (c.flashT > 0) c.flashT -= dt;
+    }
+    // es desvia a l'esquerra a la cruïlla (caravana)
+    if (c.jam && c.willTurn && c.d > c.jam.exit - 260) {
+      c.blink = -1;
+      if (c.d < c.jam.exit) target = Math.min(target, 16);
+      else { target = Math.min(target, 12); c.x -= 60 * dt; if (c.x < ROAD_L - 70) c.gone = true; }
+    } else if (c.jam && c.d > c.jam.exit + 200) { c.jam = null; c.base = makeCar(1, 0, c.kind).base; } // passada la cruïlla, ja circulen bé
+    if (c.merge) { target = Math.min(target, 22); c.blink = 1; c.x = Math.min(OWN_X, c.x + 55 * dt); if (c.x >= OWN_X) { c.merge = false; c.blink = 0; } }
+    // avançaments: senyal, sortir, passar i tornar
+    if (c.dir > 0 && c.kind !== 'bike' && !c.jam && !c.merge) {
+      const o = c.ot;
+      if (!o) {
+        if (front && front.d && gapMin < want * 1.4 && front.v < c.base - 8 && Math.random() < dt * 0.35 && canOvertake(c)) c.ot = { st: 'sig', t: 0, tgt: front };
+      } else {
+        o.t += dt;
+        const back = () => { o.st = 'back'; o.t = 0; };
+        const danger = cars.some(q => q.dir < 0 && q.d > c.d && q.d < c.d + 700) || (P.x < MID + 10 && P.d > c.d && P.d < c.d + 500);
+        if (o.st === 'sig') { c.blink = -1; target = Math.min(target, front ? front.v : target); if (o.t > 1.1) { o.st = 'out'; o.t = 0; } }
+        else if (o.st === 'out' || o.st === 'pass') {
+          c.blink = o.st === 'out' ? -1 : 0; target = c.base + 18;
+          c.x = Math.max(ON_X, c.x - 70 * dt);
+          if (c.x <= ON_X) o.st = 'pass';
+          if (c.d > o.tgt.d + o.tgt.h + c.h + 50 || danger || o.t > 9) back();
+        } else if (o.st === 'back') {
+          c.blink = 1; c.x = Math.min(OWN_X, c.x + 70 * dt);
+          if (c.x >= OWN_X) { c.ot = null; c.blink = 0; }
+        }
+      }
+    }
+    if (c.kind === 'bike') { c.wob += dt * 6; c.x = BIKE_X + Math.sin(c.wob) * 1.5; }
+    const acc = target > c.v ? 22 : 75;
+    c.brake = target < c.v - 2;
+    c.v += clamp(target - c.v, -acc * dt, acc * dt);
+    c.d += c.dir * c.v * K * dt;
+  }
+  cars = cars.filter(c => c.d > P.d - 400 && c.d < P.d + 7200 && c.crashed < 14 && !c.gone);
+}
+
+// ---------- Trains (R1 along the coast) ----------
+function updateTrains(dt) {
+  trainT -= dt;
+  if (trainT <= 0) {
+    trainT = rnd(12, 26);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const n = 4, len = n * 74;
+    if (dir > 0) trains.push({ dir, x: 340, n, d: P.d - 500 - len, v: Math.max(130, P.v + 40), bell: false });
+    else trains.push({ dir, x: 318, n, d: P.d + 5200, v: 110, bell: false, horn: Math.random() < 0.3 });
+  }
+  // en entrar en alguns pobles passa un tren de cara que pita
+  const tw = townAt(P.d);
+  if (tw && tw !== trainTown) {
+    trainTown = tw;
+    if (Math.random() < 0.55 && !trains.some(t => t.dir < 0)) trains.push({ dir: -1, x: 318, n: 4, d: P.d + 4200, v: 110, bell: false, horn: true });
+  }
+  for (const t of trains) {
+    t.d += t.dir * t.v * K * dt;
+    if (t.horn && townAt(t.d) && t.d > P.d + 150 && t.d < P.d + 1700) { // només quan el tren és davant teu i el veus
+      t.horn = false; trainHorn(); toast('El tren pita en passar pel poble', '#2f5d7a'); }
+    if (!t.bell && Math.abs(t.d - P.d) < 260) { t.bell = true; trainBell(); }
+  }
+  trains = trains.filter(t => t.d > P.d - 1200 && t.d < P.d + 7000);
+}
+
+// ---------- Regles (funcions pures, cobertes per les proves) ----------
+const overLimit = (v, lim) => v > lim + TUNING.radarMargin;
+const hits = (ax, ad, aw, ah, bx, bd, bw, bh) => Math.abs(ax - bx) < (aw + bw) / 2 - 3 && Math.abs(ad - bd) < (ah + bh) / 2 - 4;
+const crossed = (prev, now, mark) => prev < mark && now >= mark;
+const totalTime = (clock, penalty) => clock + penalty;
+// Foscor (0 de dia, 1 de nit) al punt d: es fa fosc en el tram d'un poble triat a l'atzar
+function darknessAt(d, n = night) {
+  const fade = Math.min(TUNING.nightFade, (n.b - n.a) * 0.27);
+  const t = clamp(Math.min(d - n.a, n.b - d) / fade, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+// Tria el poble on es farà fosc, sense repetir fins que hagin sortit tots (com al prototip)
+function chooseNight(pick) {
+  let hist = [];
+  try { hist = JSON.parse(store('n2-night') || '[]'); if (!Array.isArray(hist)) hist = []; } catch (e) { hist = []; }
+  if (pick === undefined) {
+    let opts = TOWNS.map(t => t.i).filter(i => !hist.includes(i));
+    if (!opts.length) { const last = hist[hist.length - 1]; hist = []; opts = TOWNS.map(t => t.i).filter(i => i !== last); }
+    pick = opts[Math.floor(Math.random() * opts.length)];
+  }
+  hist.push(pick); store('n2-night', JSON.stringify(hist));
+  const t = TOWNS[pick], next = TOWNS[pick + 1];
+  night = { a: Math.max(5 * U, t.at - 26 * U), b: Math.min(FINISH - 5 * U, (next ? next.at : FINISH) + 26 * U), town: t };
+}
+
+// ---------- Player ----------
+function fine(text, secs) {
+  penalty += secs; fines++; flash = 0.5;
+  toast(`${text} · +${fmtPen(secs)}`, '#b8483a');
+  beep(880, 0.12, 0); beep(880, 0.12, 0.18);
+}
+function toast(text, col) { toasts.push({ text, col, t: 2.6 }); if (toasts.length > 3) toasts.shift(); }
+
+function updatePlayer(dt) {
+  const R = RIDES[P.ride];
+  if (P.stall > 0) { // sense benzina: esperes la grua
+    P.stall -= dt; P.v = 0; P.brake = true; inp.dragDX = 0;
+    if (P.stall <= 0) { P.fuel = 60; toast('Tens benzina per arribar a la gasolinera', '#2f6f63'); }
+    return;
+  }
+  const steer = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  const boosting = P.turbo > 0 && P.x < MID && inp.up;
+  const top = Math.min(TUNING.topSpeed, R.top) + (boosting ? TUNING.turboBoost : 0);
+  let a = inp.up ? TUNING.accel * R.accel * (1 - P.v / (top + 2)) + 4 * (P.v < top ? 1 : 0) : -TUNING.coastDecel;
+  if (boosting) { P.turbo = Math.max(0, P.turbo - dt); a += 18; }
+  if (inp.down) a = -TUNING.brakeDecel;
+  P.brake = inp.down;
+  const off = P.x - 15 < ROAD_L - 4;
+  if (off) { a = Math.min(a, P.v > TUNING.offroadSpeed ? -TUNING.offroadDecel : a); if (P.v > 10) shake = Math.max(shake, 1.5); }
+  P.v = clamp(P.v + a * dt, 0, Math.max(top, P.v - 40 * dt));
+  const lat = steer * TUNING.steerSpeed * R.steer * Math.min(1, 0.3 + P.v / 55);
+  P.vx += (lat - P.vx) * Math.min(1, dt * TUNING.steerResponse);
+  // intermitents: només quan canvies de carril (en acostar-te a la línia del mig per passar a l'altre carril, i en acabar el canvi)
+  const turning = steer || (Math.abs(inp.dragDX) > 0.4 ? Math.sign(inp.dragDX) : 0);
+  const lane = P.x < MID ? -1 : 1, towardMid = turning && turning === -lane && Math.abs(P.x - MID) < 46;
+  if (P.lane === undefined) P.lane = lane;
+  if (lane !== P.lane && P.v > 5) { P.blink = lane; P.blinkT = 1.0; P.lane = lane; }
+  else if (towardMid && P.v > 5) { P.blink = turning; P.blinkT = Math.max(P.blinkT, 0.5); }
+  else if ((P.blinkT -= dt) <= 0) P.blink = 0;
+  P.lane = lane;
+  if (P.hazardT > 0) P.hazardT -= dt;
+  P.x += P.vx * dt + inp.dragDX * R.steer; inp.dragDX = 0;
+  // la corba t'empeny cap a fora, però mai més que la meitat del que pots girar (sempre pots tornar a la carretera)
+  const push = curveAt(Math.floor(P.d / SEG)) * P.v * TUNING.curvePush, pmax = 0.45 * TUNING.steerSpeed * R.steer;
+  P.x -= clamp(push, -pmax, pmax) * dt;
+  if (P.x < 112) { P.x = 112; P.vx = 0; }
+  if (P.x > SHO_R + 20) P.x = SHO_R - P.w / 2 - 1;
+  P.railCd -= dt; P.inv -= dt; P.horn -= dt; P.bikeCd -= dt;
+  // bandes sonores: si les rodes trepitgen la vora, fan «bam-bam-bam» perquè tornis a la carretera
+  P.rumble = P.v > 8 && (P.x - P.w / 2 < ROAD_L + 6 || P.x + P.w / 2 > ROAD_R - 6); // la roda toca la banda (x 119–126 o 266–273)
+  if (P.rumble) { if ((P.rumbleT -= dt) <= 0) { P.rumbleT = clamp(5 / P.v, 0.04, 0.14); rumble(); } shake = Math.max(shake, 1.3); } else P.rumbleT = 0;
+  if (P.x + P.w / 2 > SHO_R) {
+    P.x = SHO_R - P.w / 2 - 1; P.vx = Math.min(P.vx, -160);
+    if (P.railCd <= 0 && P.v > 15) {
+      P.railCd = 0.7; P.dmg += TUNING.dmgRail; P.v *= 0.82; shake = 6; scrape();
+      for (let i = 0; i < 10; i++) parts.push({ x: SHO_R - 2, d: P.d + rnd(-20, 20), vx: rnd(-60, 10), vd: rnd(-80, 80), life: 0.5, max: 0.5, col: 'spark', s: 2 });
+    }
+  }
+  const prevFront = P.d + P.h / 2, before = P.d;
+  P.d += P.v * K * dt;
+  const front = P.d + P.h / 2;
+  // benzina i objectes de la carretera
+  P.fuel = Math.max(0, P.fuel - (P.d - before) / KM * TUNING.fuelPerKm);
+  for (const it of items) {
+    if (it.taken || !crossed(prevFront + 30, front + 30, it.d) || Math.abs(P.x - it.x) > 32) continue;
+    it.taken = true;
+    if (it.type === 'fuel') { P.fuel = 100; toast(`Dipòsit ple · ${it.name}`, '#2f6f63'); pickup(660); }
+    else { P.turbo = TUNING.turboTime; toast('Turbo! Gasta\'l pel carril contrari', '#2f6f63'); pickup(880); }
+  }
+  for (const it of items) if (it.type === 'fuel' && !it.taken && crossed(prevFront, front, it.d - 3000)) toast(`Benzinera a 1 km · ${it.name}`, '#2f6f63');
+  if (P.fuel <= 0) { P.stall = 3; P.v = 0; penalty += TUNING.fineEmptyTank; toast(`Dipòsit buit · +${TUNING.fineEmptyTank} s`, '#b8483a'); }
+
+  // radars
+  for (const r of radars) if (crossed(prevFront, front, r.d)) {
+    if (overLimit(P.v, r.lim)) { // flaix i rètol de multa
+      penalty += TUNING.fineRadar; fines++; flash = 0.7; r.flashT = 0.6;
+      ticket = { t: 3.2, v: Math.round(P.v), lim: r.lim, secs: TUNING.fineRadar };
+      shutter(); beep(880, 0.12, 0.1); beep(880, 0.12, 0.28);
+    }
+    else toast('Radar superat', '#2f5d7a');
+  }
+  // traffic lights
+  for (const L of lights) {
+    const dist = L.d - P.d;
+    if (L.st === 'g' && L.will && !L.trig && dist < TUNING.lightTriggerDist && dist > 120) { L.st = 'a'; L.t = TUNING.amberTime; L.trig = true; }
+    if (crossed(prevFront, front, L.d) && L.st === 'r') fine('Semàfor en vermell', TUNING.fineRedLight);
+  }
+  // rotondes: cedeix el pas (passa la línia a poc a poc) i no toquis l'illeta del mig
+  for (const rb of rounds) {
+    if (!rb.told && crossed(prevFront, front, rb.d - 700)) { rb.told = true; toast('Rotonda: cedeix el pas', '#2f5d7a'); }
+    if (crossed(prevFront, front, rb.d - 130) && P.v > TUNING.yieldSpeed) fine('No has cedit el pas a la rotonda', TUNING.fineYield);
+    if (Math.abs(P.d - rb.d) < 16 + P.h / 2 && Math.abs(P.x - MID) < 16 + P.w / 2) {
+      const side = P.x < MID ? -1 : 1;
+      P.x = MID + side * (17 + P.w / 2); P.vx = side * 120;
+      if (P.railCd <= 0 && P.v > 15) { P.railCd = 0.7; P.dmg += TUNING.dmgRail; P.v *= 0.7; shake = 6; scrape(); }
+    }
+  }
+  // towns
+  const tw = townAt(P.d);
+  if (tw !== prevTown) {
+    if (tw) { banner = { name: tw.name, place: tw.place, t: 2.6, end: false }; chime(); }
+    else if (prevTown) banner = { name: prevTown.name, t: 1.6, end: true };
+    prevTown = tw;
+  }
+  // collisions
+  for (const c of cars) {
+    if (c.crashed) continue;
+    if (hits(c.x, c.d, c.w, c.h, P.x, P.d, P.w, P.h)) {
+      if (c.kind === 'bike') {
+        if (P.bikeCd <= 0) { P.bikeCd = 2; fine('Massa a prop del ciclista', TUNING.fineCyclist); P.vx = -150; P.v *= 0.6; c.wob += 3; }
+        continue;
+      }
+      if (P.inv > 0) continue;
+      crashes++;
+      const headOn = c.dir < 0;
+      P.dmg += headOn ? TUNING.dmgHeadOn : TUNING.dmgRear;
+      P.inv = TUNING.invulnTime; shake = headOn ? 16 : 9;
+      c.crashed = 0.001; c.hazard = true; P.hazardT = 5;
+      accident = { t: 3.5, what: '' };
+      c.spin = rnd(-1, 1) * (headOn ? 5 : 2.5);
+      if (headOn) { P.v *= 0.12; c.v *= 0.2; accident.what = 'Xoc frontal'; }
+      else if (P.d < c.d) { P.v = Math.min(P.v, c.v * 0.5); c.v += 6; accident.what = 'Encastat per darrere'; }
+      else { P.v *= 0.7; accident.what = 'Cop lateral'; }
+      P.vx = (P.x < c.x ? -1 : 1) * 160;
+      crash(headOn);
+      for (let i = 0; i < 18; i++) parts.push({ x: (P.x + c.x) / 2, d: (P.d + c.d) / 2, vx: rnd(-120, 120), vd: rnd(-120, 120), life: 0.7, max: 0.7, col: i % 3 ? 'spark' : 'glass', s: rnd(1.5, 3) });
+      if (P.dmg >= 100) { P.dmg = 100; endGame(false); }
+    }
+  }
+  if (P.d >= FINISH && state === 'play') endGame(true);
+}
+
+function updateLights(dt) {
+  for (const L of lights) {
+    if (L.st === 'a') { L.t -= dt; if (L.t <= 0) { L.st = 'r'; L.t = rnd(TUNING.redMin, TUNING.redMax); L.red = 0; } }
+    else if (L.st === 'r') { L.t -= dt; L.red += dt; if (L.t <= 0) { L.st = 'g'; } }
+  }
+}
+
+function updateParts(dt) {
+  for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.d += p.vd * dt; p.vx *= 0.96; p.vd *= 0.96; }
+  parts = parts.filter(p => p.life > 0);
+  for (const t of toasts) t.t -= dt;
+  toasts = toasts.filter(t => t.t > 0);
+  for (const r of radars) if (r.flashT > 0) r.flashT -= dt;
+  if (ticket) { ticket.t -= dt; if (ticket.t <= 0) ticket = null; }
+  if (accident) { accident.t -= dt; if (accident.t <= 0) accident = null; }
+  if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+}
+
+function endGame(won) {
+  state = won ? 'win' : 'over';
+  endTimer = won ? 1.6 : 1.2;
+  if (won) { fanfare(); toast('Sa Palomera!', '#2f6f63'); }
+}
+
+// Renderitzat en perspectiva amb càmera darrere el cotxe, amb l'estil il·lustrat del prototip original
+// Coordenades: X = x − MID (0 = línia central, positiu cap al mar); z = distància recorreguda.
+const NSEG = 165, NEAR = 8, VIEW = NSEG * SEG, CAMBACK = 112;
+let FOC = 260, CH = 105, HZ = 320, camZ = 0, camX = 0, camY = 0, n0 = 0, dark = 0;
+const segOff = new Float64Array(NSEG + 3), segH = new Float64Array(NSEG + 3);
+let glows = [];               // llums que brillen per sobre de la foscor de la nit
+
+// Paleta del prototip original
+const PAL = {
+  sky: '#a5d9d1', sun: '#fff2bc', ridgeFar: '#ae9290', ridgeNear: '#568484', land: '#8fa580', landAlt: '#8aa07b',
+  sea: '#64b6ba', seaFar: '#5aaeb2', glint: '#97ceca', sand: '#ebcd9d', sandAlt: '#e6c896', foam: '#c4e2d6',
+  ballast: '#9b9181', rail: '#dad6bc', sleeper: '#7f7568', shoulder: '#647376', edge: '#ddd8c7', road: '#424954', roadAlt: '#454d58',
+  center: '#fae3b7', walk: '#cfc8b4', walkAlt: '#c8c1ad', gravel: '#ac9378',
+  plaster: ['#e5d9b9', '#ca997c', '#d5c7ad', '#9fb4ac'], wall: '#7e8885', roof: '#ba7664', roofSide: '#545e62', window: '#47666b',
+  tree: '#54785e', treeLight: '#85a16c', cypress: '#345e55', cypressLight: '#527c65', trunk: '#635a50', pine: '#4f7458',
+  stone: '#877e70', sign: '#f3efe1', signBorder: '#954831', ink: '#243c40', ui: '#173638', cream: '#fff0cf', amber: '#ffce74'
+};
+let fogRGB = [196, 226, 219];
+const rgbCache = new Map();
+const rgbOf = h => { let v = rgbCache.get(h); if (!v) { v = hexRgb(h); rgbCache.set(h, v); } return v; };
+function colr(h, sh, f) {
+  let [r, g, b] = rgbOf(h);
+  if (sh) { const m = sh < 0 ? 0 : 255, k = Math.abs(sh); r += (m - r) * k; g += (m - g) * k; b += (m - b) * k; }
+  if (f) { r += (fogRGB[0] - r) * f; g += (fogRGB[1] - g) * f; b += (fogRGB[2] - b) * f; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+function mixHex(a, b, t) { // barreja dos colors (quantitzat, perquè rgbOf els pugui guardar)
+  t = Math.round(t * 8) / 8; const A = rgbOf(a), B = rgbOf(b);
+  return '#' + [0, 1, 2].map(i => Math.round(A[i] + (B[i] - A[i]) * t).toString(16).padStart(2, '0')).join('');
+}
+const fogK = zr => Math.min(0.9, Math.pow(clamp(zr / VIEW, 0, 1), 1.6) * 1.05);
+
+// Ajusta la càmera a la mida de la pantalla: en horitzontal, més a prop i més baixa, com al prototip
+function fitCamera() {
+  const portrait = H > W;
+  HZ = Math.round(H * (portrait ? 0.4 : 0.33));
+  FOC = Math.min(0.54 * W, 0.47 * H);
+  CH = (H * (portrait ? 0.76 : 0.86) - HZ) * (CAMBACK - 26) / FOC;
+}
+const latAt = n => ROAD_LAT[n < 0 ? 0 : n >= ROAD_LAT.length ? ROAD_LAT.length - 1 : n];
+function buildView() {
+  camZ = P.d - CAMBACK;
+  n0 = Math.floor(camZ / SEG);
+  const f = (camZ - n0 * SEG) / SEG;
+  const l0 = latAt(n0), l1 = latAt(n0 + 1), lc = l0 + (l1 - l0) * f, slope = l1 - l0;
+  for (let k = 0; k <= NSEG + 2; k++) { segOff[k] = latAt(n0 + k) - lc - slope * (k - f); segH[k] = heightAt((n0 + k) * SEG); }
+  camX = (P.x - MID) * 0.8;
+  camY = CH + heightAt(P.d);
+}
+function interp(arr, z) {
+  const k = z / SEG - n0;
+  if (k <= 0) return arr[0];
+  const i = Math.floor(k);
+  if (i >= NSEG + 2) return arr[NSEG + 2];
+  return arr[i] + (arr[i + 1] - arr[i]) * (k - i);
+}
+function proj(x, z, y) {
+  let zr = z - camZ; if (zr < NEAR) zr = NEAR;
+  const s = FOC / zr;
+  return [W / 2 + (x + interp(segOff, z) - camX) * s, HZ + (camY - y - interp(segH, z)) * s, s];
+}
+function poly(pts, fill) {
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.fill();
+}
+function gquad(x0, x1, za, zb, fill, y = 0) { poly([proj(x0, za, y), proj(x1, za, y), proj(x1, zb, y), proj(x0, zb, y)], fill); }
+function box(x0, x1, z0, z1, y0, y1, hex, o) {
+  if (z1 - camZ < NEAR + 1) return null;
+  if (z0 - camZ < NEAR) z0 = camZ + NEAR;
+  const f = fogK(z0 - camZ);
+  const A = proj(x0, z0, y0), B = proj(x1, z0, y0), C = proj(x1, z0, y1), D = proj(x0, z0, y1);
+  const E = proj(x0, z1, y0), F = proj(x1, z1, y0), G = proj(x1, z1, y1), Hh = proj(x0, z1, y1);
+  if (D[1] > Hh[1]) poly([D, C, G, Hh], colr(o && o.top || hex, o && o.top ? 0 : 0.12, f));
+  if (B[0] < W / 2) poly([B, F, G, C], colr(o && o.side || hex, -0.2, f));
+  if (A[0] > W / 2) poly([A, E, Hh, D], colr(o && o.side || hex, -0.2, f));
+  poly([A, B, C, D], colr(o && o.front || hex, -0.04, f));
+  return { l: A[0], r: B[0], t: D[1], b: A[1], s: A[2], f };
+}
+function face(R, fx0, fy0, fx1, fy1, fill) {
+  if (!R) return;
+  const w = R.r - R.l, h = R.b - R.t;
+  ctx.fillStyle = fill; ctx.fillRect(R.l + w * fx0, R.t + h * fy0, w * (fx1 - fx0), h * (fy1 - fy0));
+}
+const glow = (x, y, r, col, a, solid) => glows.push([x, y, r, col, a, solid]);
+
+// ---- sprites dibuixats com al prototip (1 px de dibuix ≈ 0,87 px de món) ----
+const ART = 0.866;
+function sprite(x, z, k, draw, y = 0) {
+  const zr = z - camZ; if (zr < NEAR + 2 || zr > VIEW) return;
+  const p = proj(x, z, y), f = fogK(zr);
+  ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(p[2] * k, p[2] * k);
+  draw(h => colr(h, 0, f), p);
+  ctx.restore();
+  return p;
+}
+function shape(c, pts) { ctx.fillStyle = c; ctx.beginPath(); for (const [x, y] of pts) ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); }
+function rect(c, x, y, w, h) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+
+// Cotxe genèric vist de darrere (prototip: car)
+function artSaloon(C, color, front) {
+  shape(C('#363e42'), [[-31, 5], [-20, -3], [19, -6], [26, 1], [11, 6]]);
+  rect(C('#233238'), -21, -9, 8, 11); rect(C('#233238'), 13, -9, 8, 11);
+  shape(C(color), [[-23, -4], [-23, -17], [-15, -29], [13, -29], [22, -18], [23, -4]]);
+  shape(C('#f4f1e4'), [[-21, -17], [-15, -29], [13, -29], [15, -26], [-13, -26]]);
+  shape(C(color), [[-18, -25], [-14, -49], [11, -49], [17, -26]]);
+  shape(C('#425b65'), [[-12, -45], [10, -45], [11, -39], [-13, -39]]);
+  shape(C('#345462'), [[-16, -17], [-11, -26], [10, -26], [16, -17]]);
+  shape(C('#7e9c9e'), [[-11, -25], [3, -25], [-6, -19], [-15, -19]]);
+  rect(C('#4d4948'), -20, -6, 40, 3); rect(C('#ead8b5'), -5, -10, 10, 4);
+  rect(C(front ? '#fff6d8' : '#c9443a'), -20, -13, 8, 4); rect(C(front ? '#fff6d8' : '#c9443a'), 12, -13, 8, 4);
+}
+// El Simca 1200 del jugador (prototip: simca)
+function artSimca(C) {
+  shape(C('#313e43'), [[-30, 3], [-23, -10], [21, -11], [30, 2], [14, 6]]);
+  rect(C('#263036'), -23, -12, 8, 15); rect(C('#263036'), 15, -12, 8, 15);
+  shape(C('#b8603b'), [[-24, -6], [-25, -23], [-17, -52], [15, -52], [24, -22], [24, -6]]);
+  shape(C('#ebac70'), [[-18, -38], [-15, -54], [13, -54], [17, -38]]);
+  shape(C('#d6dbcd'), [[-22, -21], [-18, -38], [17, -38], [22, -21]]);
+  shape(C('#38525b'), [[-19, -22], [-15, -35], [14, -35], [18, -22]]);
+  shape(C('#779397'), [[-18, -23], [-14, -34], [3, -34], [-7, -23]]);
+  shape(C('#d98b57'), [[-24, -18], [23, -18], [22, -8], [-23, -8]]);
+  rect(C('#a72f26'), -23, -15, 7, 6); rect(C('#a72f26'), 16, -15, 7, 6);
+  rect(C('#d5d4bd'), -24, -7, 48, 3); rect(C('#d5d4bd'), -7, -13, 14, 5);
+}
+// SEAT 600 (prototip: paintVehicle '600')
+function art600(C, color, front) {
+  shape(C('#363e42'), [[-24, 4], [-16, -3], [16, -4], [24, 3], [8, 6]]);
+  shape(C(color), [[-20, -4], [-22, -17], [-17, -30], [-9, -38], [8, -38], [17, -31], [22, -15], [19, -4]]);
+  shape(C('#44616b'), [[-13, -21], [-9, -31], [8, -31], [14, -21]]);
+  for (let i = 0; i < 3; i++) rect(C('#65817c'), -8, -17 + i * 3, 16, 1);
+  rect(C('#d5d4c8'), -20, -4, 40, 3);
+  rect(C(front ? '#fff6d8' : '#9c4540'), -16, -11, 4, 5); rect(C(front ? '#fff6d8' : '#9c4540'), 12, -11, 4, 5);
+}
+// Montesa Impala (prototip: paintVehicle 'impala')
+function artImpala(C, color, front) { // Montesa Impala amb pilot i casc, vista per darrere (o de cara si ve de cara)
+  const helmet = color === '#b54e36' ? '#efe8d4' : ['#efe8d4', '#d9b13f', '#3f6f9a', '#c8463a'][Math.abs(color.charCodeAt(2) + color.charCodeAt(4)) % 4];
+  shape(C('#363e42'), [[-8, 3], [-5, -1], [5, -1], [8, 3]]);                       // ombra
+  rect(C('#1f2629'), -2.5, -14, 5, 16);                                             // roda
+  shape(C('#b9b4a6'), [[-4, -11], [-4, -17], [4, -17], [4, -11]]);                  // parafang
+  if (front) { ctx.fillStyle = C('#fff1c2'); ctx.beginPath(); ctx.arc(0, -24, 3.2, 0, 7); ctx.fill(); }
+  else { rect(C('#e8e2cc'), -3.5, -17, 7, 3.5); rect(C('#a83a30'), -2, -20.5, 4, 2.5); } // matrícula i pilot
+  shape(C(color), [[-5, -20], [-6, -27], [6, -27], [5, -20]]);                      // dipòsit i laterals
+  rect(C('#2a2a2a'), -5.5, -30, 11, 3);                                             // seient
+  shape(C('#3d4a5a'), [[-6, -30], [-9.5, -22], [-6.5, -21], [-3.5, -28]]);          // cames
+  shape(C('#3d4a5a'), [[6, -30], [9.5, -22], [6.5, -21], [3.5, -28]]);
+  rect(C('#33291f'), -10, -22, 3.5, 7); rect(C('#33291f'), 6.5, -22, 3.5, 7);       // botes
+  shape(C('#6b4a33'), [[-6.5, -30], [-7.5, -43], [-5, -48], [5, -48], [7.5, -43], [6.5, -30]]); // jaqueta de pell
+  rect(C('#563b29'), -0.6, -47, 1.2, 16);                                           // costura de l'esquena
+  shape(C('#6b4a33'), [[-6, -45], [-11, -39], [-9, -37.5], [-5.5, -41]]);           // braços cap al manillar
+  shape(C('#6b4a33'), [[6, -45], [11, -39], [9, -37.5], [5.5, -41]]);
+  rect(C('#8c8f8c'), -12, -40, 24, 1.6);                                            // manillar
+  rect(C('#2a2a2a'), -13, -40.5, 3, 2.6); rect(C('#2a2a2a'), 10, -40.5, 3, 2.6);    // punys
+  rect(C('#8c8f8c'), -11.5, -46, 0.8, 6); rect(C('#8c8f8c'), 10.7, -46, 0.8, 6);    // retrovisors
+  ctx.fillStyle = C('#c9d3d0'); ctx.beginPath(); ctx.arc(-11.1, -46.5, 1.8, 0, 7); ctx.arc(11.1, -46.5, 1.8, 0, 7); ctx.fill();
+  rect(C('#d9b38c'), -2, -50, 4, 2.5);                                              // coll
+  ctx.fillStyle = C(helmet); ctx.beginPath(); ctx.arc(0, -55, 6, Math.PI, 0); ctx.lineTo(6, -50.5); ctx.lineTo(-6, -50.5); ctx.closePath(); ctx.fill(); // casc
+  if (front) rect(C('#1d2a30'), -4.5, -56, 9, 4);                                    // visera
+  else rect(C('#c8463a'), -1, -61, 2, 10.5);                                         // franja del casc
+}
+// Vehicles grans: autocar, camió, bombers (prototip: paintVehicle)
+function artBig(C, model, color, front) {
+  const body = model === 'fire' ? '#c14c3d' : color;
+  shape(C('#363e42'), [[-32, 4], [-24, -4], [24, -4], [32, 4]]);
+  rect(C('#25353e'), -25, -8, 9, 11); rect(C('#25353e'), 16, -8, 9, 11);
+  shape(C(body), [[-26, -4], [-26, -42], [-17, -70], [16, -70], [26, -42], [26, -4]]);
+  shape(C('#d8d8c4'), [[-24, -43], [-16, -69], [15, -69], [24, -43]]);
+  if (model === 'coach') { rect(C(front ? '#2c4650' : '#385460'), -22, -40, 44, 23); rect(C('#e6c996'), -25, -15, 50, 4); }
+  else if (model === 'truck') { rect(C('#bec4bc'), -23, -41, 46, 32); rect(C('#707d79'), -1, -40, 2, 29); }
+  else { for (let k = 0; k < 5; k++) rect(C('#ebd7ac'), -12, -61 + k * 5, 24, 2); rect(C('#475865'), -12, -61, 2, 23); rect(C('#475865'), 10, -61, 2, 23); rect(C('#407bdb'), -17, -42, 34, 4); }
+  rect(C('#d3d3be'), -24, -6, 48, 3);
+  rect(C(front ? '#fff6d8' : '#a83a30'), -24, -12, 7, 4); rect(C(front ? '#fff6d8' : '#a83a30'), 17, -12, 7, 4);
+}
+function artPolice(C, front) { artSaloon(C, '#ececd8', front); rect(C('#293e62'), -22, -14, 44, 6); rect(C('#397bd6'), -9, -52, 18, 4); }
+function artBike(C, color) {
+  rect(C('#2a2f33'), -1, -22, 2, 22);
+  shape(C(color), [[-6, -12], [-5, -28], [5, -28], [6, -12]]);
+  ctx.fillStyle = C('#f1ece0'); ctx.beginPath(); ctx.arc(0, -33, 5, 0, 7); ctx.fill();
+}
+// amplada de dibuix de cada model (px de dibuix) per escalar-lo a la seva amplada al món
+const ART_W = { saloon: 46, police: 46, six: 44, moto: 34, coach: 52, truck: 52, fire: 52, bike: 12, simca: 48, '600': 44, impala: 34 };
+function drawVehicle(c, isPlayer) {
+  const z = c.d - c.h / 2, X = c.x - MID;
+  const zr = z - camZ; if (zr < NEAR + 4 || zr > VIEW - 200) return;
+  const model = isPlayer ? c.ride : c.kind, front = !isPlayer && c.dir < 0;
+  const k = c.w / ART_W[model];
+  const p = sprite(X, z, k, C => {
+    if (c.crashed) ctx.rotate(Math.sin(c.rot) * 0.25);
+    if (model === 'simca') artSimca(C);
+    else if (model === '600' || model === 'six') art600(C, isPlayer ? '#a5c5b9' : c.col, front);
+    else if (model === 'impala' || model === 'moto') artImpala(C, isPlayer ? '#b54e36' : c.col, front);
+    else if (model === 'coach' || model === 'truck' || model === 'fire') artBig(C, model, c.col, front);
+    else if (model === 'police') artPolice(C, front);
+    else if (model === 'bike') artBike(C, c.col);
+    else artSaloon(C, c.col, front);
+  });
+  if (!p) return;
+  const moto = model === 'impala' || model === 'moto';
+  const s = p[2] * k, half = moto ? 0 : (ART_W[model] / 2 - 4) * s, ly = p[1] - (moto ? 19 : 12) * s;
+  const braking = isPlayer ? P.brake : c.brake && c.dir > 0;
+  if (braking) { glow(p[0] - half, ly, 7 * s, '#ff3a2a', 0.55); if (model !== 'impala' && model !== 'moto') glow(p[0] + half, ly, 7 * s, '#ff3a2a', 0.55); }
+  else if (dark > 0.2 && model !== 'bike') {
+    if (front) { glow(p[0] - half, ly, 11 * s, '#fff1c2', 0.7 * dark); glow(p[0] + half, ly, 11 * s, '#fff1c2', 0.7 * dark); }
+    else { glow(p[0] - half, ly, 5 * s, '#ff4a35', 0.45 * dark); glow(p[0] + half, ly, 5 * s, '#ff4a35', 0.45 * dark); }
+  }
+  // intermitents (ambre): girar, avançar o desviar-se, o llums d'emergència després d'un accident
+  const hz = isPlayer ? P.hazardT > 0 : c.hazard, bl = hz ? 0 : isPlayer ? P.blink : c.blink;
+  if ((hz || bl) && Math.floor(wall * 3.2) % 2 === 0) {
+    const by = p[1] - (moto ? 19 : 9) * s, bs = Math.max(2, (moto ? 3 : 5) * s);
+    const bo = moto ? 7 * s : half + 2 * s;
+    if (hz || bl < 0) glow(p[0] - bo, by, bs, '#ffa31a', 1, true);
+    if (hz || bl > 0) glow(p[0] + bo, by, bs, '#ffa31a', 1, true);
+  }
+  if (front && c.flashT > 0 && Math.floor(wall * 12) % 2) { glow(p[0] - half, ly, Math.min(16 * s, 12), '#ffffff', 0.9); glow(p[0] + half, ly, Math.min(16 * s, 12), '#ffffff', 0.9); }
+  if (isPlayer && dark > 0.05) { // fars del jugador
+    // els feixos surten dels fars del davant i il·luminen la carretera cap endavant
+    const fz = c.d + c.h / 2, far = proj(c.x - MID, fz + 560, 0);
+    for (const sd of moto ? [0] : [-1, 1]) {
+      const lx = c.x - MID + sd * c.w * 0.32, a = proj(lx - 3, fz, 7), b = proj(lx + 3, fz, 7);
+      const g = ctx.createLinearGradient(0, far[1], 0, a[1]);
+      g.addColorStop(0, 'rgba(255,224,145,0)'); g.addColorStop(1, 'rgba(255,226,159,.6)');
+      glows.push(['cone', [a, [far[0] + sd * 22 * far[2] * 3 - 30 * far[2] * 3, far[1]], [far[0] + sd * 22 * far[2] * 3 + 30 * far[2] * 3, far[1]], b], g]);
+      glow((a[0] + b[0]) / 2, a[1], 4 * s, '#fff6d8', 0.9);
+    }
+  }
+}
+
+// ---- decorat ----
+function tree(x, z) { // arbre del prototip (xop/plàtan)
+  sprite(x, z, ART, C => {
+    rect(C(PAL.trunk), -2, -70, 5, 70);
+    shape(C(PAL.tree), [[-16, -54], [-11, -84], [3, -109], [16, -77], [12, -52]]);
+    shape(C(PAL.treeLight), [[3, -109], [16, -77], [12, -52], [0, -60]]);
+  });
+}
+function cypress(x, z) {
+  sprite(x, z, ART, C => { shape(C(PAL.cypress), [[-12, 0], [0, -52], [12, 0]]); shape(C(PAL.cypressLight), [[0, -52], [12, 0], [2, -5]]); });
+}
+function pine(x, z, r) { // pi pinyoner
+  sprite(x, z, ART, C => {
+    rect(C(PAL.trunk), -2, -34, 4, 34);
+    ctx.fillStyle = C(PAL.pine); ctx.beginPath(); ctx.ellipse(0, -38, r * 1.6, r * 0.6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C(PAL.treeLight); ctx.beginPath(); ctx.ellipse(-r * 0.3, -41, r * 0.9, r * 0.28, 0, 0, 7); ctx.fill();
+  });
+}
+function tuft(x, z) { sprite(x, z, ART, C => shape(C('#778e71'), [[0, 0], [22, -3], [46, 0]])); }
+// alçada del terreny cap al mar: 0 a la vora de la via, el nivell del mar a la línia de costa
+const seaY = (x, z) => -heightAt(z) * clamp((x - 160) / Math.max(1, shoreAt(z) - 160), 0, 1);
+function umbrellas(x, z) { // para-sols (prototip: landmark per defecte)
+  sprite(x, z, ART, C => { for (let i = 0; i < 3; i++) { rect(C('#987859'), i * 27, -14, 2, 14); shape(C(i % 2 ? '#eeac73' : '#eee5c8'), [[i * 27 - 12, -13], [i * 27 + 1, -22], [i * 27 + 13, -13]]); } }, seaY(x, z));
+}
+function landmark(kind, x, z, y = 0, k = 1.4) { // llocs emblemàtics (prototip: landmark)
+  const p = sprite(x, z, ART * k, C => {
+    if (kind === 'light' || kind === 'chapel') {
+      shape(C('#67846d'), [[-110, 0], [-74, -24], [-16, -49], [34, -44], [100, 0]]);
+      rect(C('#f5e5c6'), -37, -67, 49, 28); shape(C('#ad6955'), [[-42, -66], [-20, -80], [17, -66]]);
+      rect(C('#fff2cd'), 8, -104, 16, 61);
+      if (kind === 'light') { rect(C('#384e53'), 5, -113, 22, 12); rect(C('#b3d6cb'), 10, -111, 10, 7); }
+      shape(C('#815a50'), [[4, -105], [16, -122], [27, -105]]);
+    } else if (kind === 'rock') {
+      shape(C('#987e6e'), [[-77, 0], [-46, -30], [-21, -43], [-5, -72], [20, -58], [51, -16], [75, 0]]);
+      shape(C('#665f60'), [[-5, -72], [20, -58], [51, -16], [75, 0], [14, -9]]);
+      rect(C('#614b46'), -6, -95, 2, 24); rect(C('#e5a95d'), -4, -95, 11, 6);
+    } else if (kind === 'fields') {
+      for (let i = 0; i < 4; i++) shape(C(i % 2 ? '#90ac72' : '#b6bd7e'), [[-35 + i * 18, 0], [-22 + i * 18, -18], [-12 + i * 18, -18], [-23 + i * 18, 0]]);
+    } else if (kind === 'villa') { // façana modernista
+      rect(C('#e8d2b0'), -40, -86, 80, 86); shape(C('#c97b5d'), [[-44, -86], [-30, -104], [-10, -96], [0, -112], [10, -96], [30, -104], [44, -86]]);
+      for (let j = 0; j < 3; j++) { rect(C('#47666b'), -30 + j * 23, -70, 13, 20); rect(C('#47666b'), -30 + j * 23, -40, 13, 20); }
+      ctx.fillStyle = C('#5e9e86'); ctx.beginPath(); ctx.arc(0, -76, 7, 0, 7); ctx.fill();
+    } else if (kind === 'hotel') {
+      rect(C('#e9e2c8'), -30, -200, 60, 200); for (let f = 0; f < 9; f++) rect(C('#47666b'), -24, -190 + f * 21, 48, 6);
+    }
+  }, y);
+  if (p && kind === 'light') { // el far: llum que gira (de nit es veu de lluny)
+    const sc = p[2] * ART * k, lx = p[0] + 16 * sc, ly = p[1] - 107 * sc, on = 0.5 + 0.5 * Math.sin(wall * 2.2);
+    glow(lx, ly, 6 * sc, '#fff6c8', 0.9); if (dark > 0.1) glow(lx, ly, (18 + 40 * on) * sc, '#ffe9a0', (0.25 + 0.5 * on) * dark);
+  }
+}
+function boat(b) { // barques (prototip: drawBoat)
+  sprite(b.x, b.d, ART, C => {
+    const deck = (u, v) => [u * Math.cos(b.angle) - v * Math.sin(b.angle), (u * Math.sin(b.angle) + v * Math.cos(b.angle)) * 0.46];
+    const hull = [deck(-18, -5), deck(10, -6), deck(22, 0), deck(10, 6), deck(-18, 5)];
+    shape(C('#314f61'), hull.map(([x, y]) => [x, y + 4])); shape(C('#eaddbc'), hull);
+    if (b.sail) { rect(C('#6b6558'), -1, -40, 2, 40); shape(C('#ffeed3'), [[1, -37], [14, -5], [1, -6]]); }
+    else shape(C('#56767a'), [deck(-9, -3), deck(4, -3), deck(4, 3), deck(-9, 3)]);
+  }, 1 - heightAt(b.d));
+}
+const BOATS = [];
+HARBOURS.forEach((h, i) => [[-.65, 1.96], [-.29, 2.76], [-.05, 2.22], [.38, 2.91], [.65, 2.12]].forEach(([along, across], j) =>
+  BOATS.push({ d: (h.at + along * h.size) * U, x: Math.max(across * 76, 190 + j * 9), angle: (j * 2 + i) * 0.72, sail: j === 2 })));
+COVES.forEach(([at], i) => BOATS.push({ d: (at + 7) * U, x: shoreAt((at + 7) * U) + 40 + (i % 2) * 45, angle: i * 0.98, sail: i % 2 === 0 }));
+
+function townSign(name, z, end) { // rètol de poble (prototip: townSign)
+  sprite(82, z, ART, C => {
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    const w = ctx.measureText(name).width + 20;
+    rect(C('#596863'), 0, -69, 4, 69); rect(C('#596863'), w - 6, -69, 4, 69);
+    rect(C(PAL.sign), -4, -89, w + 8, 30);
+    ctx.strokeStyle = C(PAL.signBorder); ctx.lineWidth = 2; ctx.strokeRect(-2, -87, w + 4, 26);
+    ctx.fillStyle = C(PAL.ink); ctx.textAlign = 'left'; ctx.fillText(name, 6, -68);
+    if (end) { ctx.strokeStyle = C(PAL.signBorder); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -63); ctx.lineTo(w, -85); ctx.stroke(); }
+  });
+}
+function roundSign(z, y, r, draw) {
+  sprite(92, z, ART, C => { rect(C('#596863'), -1.5, -y, 3, y); draw(C, -y, r); });
+}
+const limSign = (z, n) => roundSign(z, 58, 13, (C, y, r) => {
+  ctx.fillStyle = C('#c8463a'); ctx.beginPath(); ctx.arc(0, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = C(PAL.sign); ctx.beginPath(); ctx.arc(0, y, r * 0.72, 0, 7); ctx.fill();
+  ctx.fillStyle = C(PAL.ink); ctx.font = `900 ${r * 0.85}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, 0, y + 1); ctx.textBaseline = 'alphabetic';
+});
+const radarSign = z => roundSign(z, 58, 12, (C, y, r) => {
+  rect(C(PAL.sign), -r, y - r, 2 * r, 2 * r); rect(C('#2f5d7a'), -r * 0.85, y - r * 0.85, 1.7 * r, 1.7 * r);
+  rect(C(PAL.sign), -r * 0.55, y - r * 0.3, 1.1 * r, 0.7 * r); ctx.fillStyle = C('#2f5d7a'); ctx.beginPath(); ctx.arc(0, y + r * 0.05, r * 0.2, 0, 7); ctx.fill();
+});
+function yieldSign(z) { // ceda el pas (triangle invertit) i, a sota, el senyal blau de rotonda
+  roundSign(z, 70, 13, (C, y, r) => {
+    shape(C('#c8463a'), [[-r * 1.2, y - r * 0.7], [r * 1.2, y - r * 0.7], [0, y + r * 1.25]]);
+    shape(C(PAL.sign), [[-r * 0.72, y - r * 0.42], [r * 0.72, y - r * 0.42], [0, y + r * 0.72]]);
+    const yb = y + 32; ctx.fillStyle = C('#2f5d9a'); ctx.beginPath(); ctx.arc(0, yb, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = C('#ffffff'); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, yb, r * 0.55, 0.3, 5.6); ctx.stroke();
+    shape(C('#ffffff'), [[r * 0.55 * Math.cos(5.6) + 4, yb + r * 0.55 * Math.sin(5.6)], [r * 0.55 * Math.cos(5.6) - 3, yb + r * 0.55 * Math.sin(5.6) - 4], [r * 0.55 * Math.cos(5.6) - 2, yb + r * 0.55 * Math.sin(5.6) + 4]]);
+  });
+}
+function roundaboutPost(z) { // pilona blava de l'illeta
+  sprite(0, z, ART, C => { rect(C('#596863'), -1.5, -30, 3, 30); ctx.fillStyle = C('#2f5d9a'); ctx.beginPath(); ctx.arc(0, -34, 7, 0, 7); ctx.fill(); ctx.strokeStyle = C('#ffffff'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -34, 3.8, 0.3, 5.6); ctx.stroke(); });
+}
+function brownSign(z, text) { // senyal turístic marró
+  sprite(100, z, ART, C => {
+    ctx.font = 'bold 14px system-ui, sans-serif'; const w = ctx.measureText(text).width + 34;
+    rect(C('#596863'), 4, -80, 3, 80); rect(C('#596863'), w - 10, -80, 3, 80);
+    rect(C('#7a4a2a'), -2, -104, w + 4, 30); ctx.strokeStyle = C('#ffffff'); ctx.lineWidth = 1.5; ctx.strokeRect(0, -102, w, 26);
+    rect(C('#ffffff'), 8, -98, 4, 18); shape(C('#ffffff'), [[6, -98], [14, -98], [10, -103]]); // far
+    ctx.fillStyle = C('#ffffff'); ctx.textAlign = 'left'; ctx.fillText(text, 22, -84);
+  });
+}
+function radarBox(z, r) {
+  const R = box(88, 100, z, z + 10, 0, 40, '#7d868c');
+  if (R) {
+    face(R, 0.2, 0.08, 0.8, 0.3, colr('#15191c', 0, R.f)); face(R, 0, 0.55, 1, 0.65, colr('#efbb61', 0, R.f));
+    if (r && r.flashT > 0) { const k = r.flashT / 0.6, cx = (R.l + R.r) / 2, cy = R.t + (R.b - R.t) * 0.2, w = R.r - R.l; glow(cx, cy, w * (1.2 + 3 * k), '#ffffff', 0.9 * k); glow(cx, cy, w * 0.6, '#fffbe8', 1); }
+  }
+}
+function trafficLight(L) {
+  const z = L.d; if (z - camZ < NEAR + 4 || z - camZ > VIEW) return;
+  const lit = L.st === 'g' ? '#83d399' : L.st === 'a' ? '#efbb61' : '#ee6552';
+  box(90, 94, z, z + 4, 0, 86, '#515e5d');
+  box(36, 94, z, z + 3, 84, 87, '#515e5d');
+  const R = box(30, 46, z, z + 6, 54, 84, '#202e32');
+  if (R) {
+    const cx = (R.l + R.r) / 2, h = R.b - R.t, r = Math.max(1, (R.r - R.l) * 0.28);
+    [['r', 0.2], ['a', 0.5], ['g', 0.8]].forEach(([k, fy]) => {
+      ctx.fillStyle = k === L.st ? lit : '#475353'; ctx.beginPath(); ctx.arc(cx, R.t + h * fy, r, 0, 7); ctx.fill();
+      if (k === L.st) glow(cx, R.t + h * fy, r * 2.6, lit, 0.35);
+    });
+  }
+  box(-94, -90, z + 80, z + 84, 0, 86, '#515e5d');
+  box(-46, -30, z + 80, z + 86, 54, 84, '#202e32');
+}
+function fuelStation(it) { // benzinera amb edifici propi, a l'esquerra: pista, marquesina, sortidors, botiga i tòtem
+  const z = it.d; if (z + 200 - camZ < NEAR || z - 260 - camZ > VIEW) return;
+  const f = fogK(Math.max(NEAR, z - 200 - camZ));
+  if (z - 230 - camZ > NEAR) poly([proj(-100, z - 230, 0), proj(-340, z - 230, 0), proj(-340, z + 200, 0), proj(-100, z + 200, 0)], colr('#7d837f', 0, f));
+  // botiga
+  const S2 = box(-345, -285, z - 30, z + 170, 0, 48, '#efe4c8', { top: '#a84d3a', side: '#d9ccab' });
+  if (S2) { face(S2, 0.12, 0.25, 0.48, 0.95, colr('#3d5a62', 0, S2.f)); face(S2, 0.6, 0.3, 0.9, 0.7, colr(dark > 0.3 ? '#ffd98a' : '#9fc0c4', 0, S2.f)); face(S2, 0, 0, 1, 0.18, colr('#c8463a', 0, S2.f)); }
+  // sortidors (dues illes)
+  for (const dz of [-45, 35]) {
+    box(-215, -185, z + dz, z + dz + 14, 0, 6, '#c9c2b0');
+    const R = box(-208, -193, z + dz + 2, z + dz + 12, 6, 32, '#e9e3d2');
+    if (R) { face(R, 0.1, 0.1, 0.9, 0.35, colr('#c8463a', 0, R.f)); face(R, 0.2, 0.45, 0.8, 0.6, colr('#26353b', 0, R.f)); }
+  }
+  // marquesina sobre pilars
+  for (const px of [-262, -140]) for (const pz of [-80, 75]) box(px, px + 5, z + pz, z + pz + 5, 0, 64, '#d9d9cf');
+  const M = box(-275, -125, z - 95, z + 95, 64, 76, '#f2efe4', { front: '#c8463a', side: '#c8463a' });
+  if (M) { face(M, 0, 0.35, 1, 0.65, colr('#f2efe4', 0, M.f)); if (dark > 0.2) glow((M.l + M.r) / 2, M.b + 6, (M.r - M.l) * 0.5, '#fff2c8', 0.35 * dark); }
+  // tòtem amb el nom, a tocar de la carretera
+  box(-116, -110, z - 220, z - 214, 0, 70, '#596863');
+  sprite(-113, z - 222, ART, C => {
+    rect(C(PAL.sign), -30, -112, 60, 44); rect(C('#2f5d7a'), -27, -109, 54, 22);
+    ctx.fillStyle = C(PAL.sign); ctx.font = '900 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BENZINA', 0, -93);
+    ctx.fillStyle = C(PAL.ink); ctx.font = '700 9px system-ui, sans-serif'; ctx.fillText(it.name.split(' · ')[0], 0, -74);
+  });
+}
+function fuelSign(z, txt) { // senyal blau de servei: benzinera a 1 km / 500 m
+  sprite(84, z, ART, C => {
+    rect(C('#596863'), 10, -60, 3, 60);
+    rect(C(PAL.sign), -2, -98, 27, 40); rect(C('#2f5d7a'), 0, -96, 23, 26);
+    rect(C(PAL.sign), 6, -92, 7, 17); rect(C('#2f5d7a'), 7.5, -90, 4, 4);   // sortidor
+    rect(C(PAL.sign), 13, -88, 4, 1.5); rect(C(PAL.sign), 16, -88, 1.5, 9);  // mànega
+    ctx.fillStyle = C(PAL.ink); ctx.font = '800 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, 11.5, -61.5);
+  });
+}
+function pickupItem(it) { // bidó o llamp
+  if (it.taken) return;
+  sprite(it.x - MID, it.d, ART * 0.8, C => {
+    rect(C(it.type === 'fuel' ? '#18745e' : '#ad6720'), -13, -13, 26, 27);
+    if (it.type === 'fuel') { rect(C('#fff4cd'), -6, -5, 12, 13); ctx.strokeStyle = C('#fff4cd'); ctx.lineWidth = 2; ctx.strokeRect(-4, -10, 8, 6); }
+    else shape(C('#ffe1a1'), [[1, -11], [-7, 1], [-1, 1], [-3, 11], [8, -3], [2, -3]]);
+  }, 18 + Math.sin(wall * 4 + it.d) * 2);
+}
+
+// ---- terra: una franja per tram, de lluny cap a prop ----
+let decals = [];
+function drawSegment(k) {
+  const n = n0 + k;
+  let za = n * SEG; const zb = za + SEG;
+  if (zb - camZ <= NEAR) return;
+  if (za - camZ < NEAR) za = camZ + NEAR;
+  const tw = townAt(za), f = fogK(za - camZ), alt = n % 2;
+  const sh = shoreAt(za);
+  // el mar sempre és a nivell del mar: quan la carretera puja (Capaspre), la platja es fa penya-segat
+  const ha = heightAt(za), hb = heightAt(zb), sq = (x0, x1, c) => poly([proj(x0, za, -ha), proj(x1, za, -ha), proj(x1, zb, -hb), proj(x0, zb, -hb)], c);
+  sq(sh + 70, 4200, colr(PAL.seaFar, 0, f));
+  sq(sh, sh + 70, colr(PAL.sea, 0, f));
+  sq(sh - 3, sh + 4, colr(PAL.foam, 0, f));
+  const cliff = clamp((Math.max(ha, hb) - 45) / 60, 0, 1), sandC = alt ? PAL.sand : PAL.sandAlt;
+  poly([proj(160, za, 0), proj(sh - 3, za, -ha), proj(sh - 3, zb, -hb), proj(160, zb, 0)], colr(cliff > 0 ? mixHex(sandC, alt ? '#8c7a66' : '#7f6f5d', cliff) : sandC, 0, f));
+  gquad(104, 160, za, zb, colr(PAL.ballast, 0, f));
+  if (alt) { gquad(112, 130, za, zb - 26, colr(PAL.sleeper, 0, f)); gquad(134, 152, za, zb - 26, colr(PAL.sleeper, 0, f)); }
+  for (const x of [114, 127, 136, 149]) gquad(x, x + 1.6, za, zb, colr(PAL.rail, 0, f));
+  gquad(76, 104, za, zb, colr(PAL.shoulder, 0, f));
+  gquad(-76, 76, za, zb, colr(alt ? PAL.road : PAL.roadAlt, 0, f));
+  gquad(-76, -71, za, zb, colr(PAL.edge, 0, f));
+  gquad(71, 76, za, zb, colr(PAL.edge, 0, f));
+  if (za - camZ < 2400) for (const o of [0, 20]) if (za + o + 10 <= zb) { // bandes sonores (vermelles) a les vores
+    gquad(-77, -70, za + o, za + o + 10, colr('#c98270', 0, f)); gquad(70, 77, za + o, za + o + 10, colr('#c98270', 0, f));
+  }
+  if (n % 3 === 0) gquad(-1.6, 1.6, za, zb, colr(PAL.center, 0, f));
+  if (tw) {
+    gquad(-96, -76, za, zb, colr(alt ? PAL.walk : PAL.walkAlt, 0, f));
+    gquad(-3000, -96, za, zb, colr('#b9b39f', 0, f));
+  } else {
+    gquad(-84, -76, za, zb, colr(PAL.gravel, 0, f));
+    gquad(-3000, -84, za, zb, colr(alt ? PAL.land : PAL.landAlt, 0, f));
+  }
+  poly([proj(104, za, 4), proj(104, zb, 4), proj(104, zb, 11), proj(104, za, 11)], colr('#b7bdb6', alt ? -0.12 : 0, f));
+  for (const d of decals) if (d.z0 >= n * SEG && d.z0 < zb) {
+    if (d.pts) poly(d.pts.map(([x, z]) => proj(x, Math.max(z, camZ + NEAR), d.y || 0)), colr(d.c, 0, f));
+    else gquad(d.x0, d.x1, Math.max(d.z0, camZ + NEAR), d.z1, colr(d.c, 0, f), d.y || 0);
+  }
+}
+
+function drawSky() {
+  const lerpC = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return `rgb(${(A[0] + (B[0] - A[0]) * t) | 0},${(A[1] + (B[1] - A[1]) * t) | 0},${(A[2] + (B[2] - A[2]) * t) | 0})`; };
+  ctx.fillStyle = lerpC(PAL.sky, '#1d2d48', dark); ctx.fillRect(0, 0, W, HZ + 2);
+  fogRGB = [196 + (40 - 196) * dark, 226 + (55 - 226) * dark, 219 + (80 - 219) * dark];
+  // estrelles i sol
+  if (dark > 0) { ctx.globalAlpha = dark; ctx.fillStyle = '#e4e8dc'; for (let i = 0; i < 40; i++) ctx.fillRect((i * 137 + 67) % W, 6 + (i * 53) % (HZ * 0.6), 1.5, 1.5); ctx.globalAlpha = 1; }
+  ctx.globalAlpha = 1 - dark; ctx.fillStyle = PAL.sun; ctx.beginPath(); ctx.arc(W * 0.75, HZ * 0.38 + dark * HZ * 0.6, Math.max(18, HZ * 0.17), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  // serralada (prototip: dues capes que llisquen amb la distància)
+  const vx = W / 2 + (segOff[NSEG] - camX) * FOC / VIEW;
+  const end = Math.min(W, vx + W * 0.16);
+  for (let layer = 0; layer < 2; layer++) {
+    ctx.fillStyle = lerpC(layer ? PAL.ridgeNear : PAL.ridgeFar, layer ? '#22343f' : '#2c3550', dark);
+    ctx.beginPath(); ctx.moveTo(0, HZ + 2);
+    for (let x = 0; x <= end; x += 12) {
+      const fall = x > end - 60 ? (x - end + 60) * 0.6 : 0;
+      ctx.lineTo(x, Math.min(HZ + 1, HZ - (HZ * 0.2) + layer * HZ * 0.09 - 0.09 * HZ * Math.sin(x / 75 + P.d / 17000 + layer) - 0.05 * HZ * Math.cos(x / 36 + layer) + fall));
+    }
+    ctx.lineTo(end, HZ + 2); ctx.closePath(); ctx.fill();
+  }
+  // mar i terra fins a l'horitzó
+  ctx.fillStyle = colr(PAL.seaFar, 0, 0.35); ctx.fillRect(vx, HZ - 0.5, W - vx + 2, H - HZ);
+  ctx.fillStyle = colr(PAL.land, 0, 0.6); ctx.fillRect(0, HZ, vx + 1, H - HZ);
+  ctx.fillStyle = colr(PAL.glint, 0, 0.3);
+  for (let j = 0; j < 7; j++) { const y = HZ + 2 + j * j * 1.2, x = vx + 40 + (W - vx) * 0.5 * (0.5 + 0.5 * Math.sin(j * 4 + P.d / 7000)); ctx.fillRect(x, y, 30 + j * 3, 1); }
+}
+
+function render3D() {
+  buildView();
+  dark = darknessAt(P.d);
+  glows = [];
+  drawSky();
+  const zMin = camZ + NEAR, zMax = camZ + VIEW;
+  const near = z => z > zMin - 400 && z < zMax;
+
+  // marques a terra: semàfors, ports, rieres, rotondes i carreteres que surten
+  decals = [];
+  for (const L of lights) {
+    if (!near(L.d)) continue;
+    decals.push({ z0: L.d - 3, z1: L.d + 3, x0: 2, x1: 74, c: '#e9e6d7' });
+    for (let x = -72; x < 70; x += 18) decals.push({ z0: L.d + 16, z1: L.d + 66, x0: x, x1: x + 10, c: '#e9e6d7' });
+    decals.push({ z0: L.d + 80, z1: L.d + 86, x0: -74, x1: -2, c: '#e9e6d7' });
+  }
+  for (const t of TOWNS) { const z = t.at + 65 * U * 0.3; if (near(z)) for (let j = 0; j < 8; j++) decals.push({ z0: z, z1: z + 40, x0: -70 + j * 18, x1: -60 + j * 18, c: '#e9e6d7' }); }
+  if (near(FINISH)) for (let x = -76, i = 0; x < 104; x += 12, i++) { decals.push({ z0: FINISH, z1: FINISH + 12, x0: x, x1: x + 12, c: i % 2 ? '#1d2b2f' : '#f3efe1' }); decals.push({ z0: FINISH + 12, z1: FINISH + 24, x0: x, x1: x + 12, c: i % 2 ? '#f3efe1' : '#1d2b2f' }); }
+  for (const h of HARBOURS) {
+    const d = h.at, w = h.size;
+    for (const [u1, l1, u2, l2] of [[d - w, 1.7, d - w + 14, 3.45], [d - w + 14, 3.45, d + w * 0.62, 3.22], [d + w, 1.8, d + w * 0.82, 2.6]]) {
+      const z1 = u1 * U, z2 = u2 * U, x1 = Math.max(165, l1 * 76), x2 = Math.max(165, l2 * 76);
+      if (Math.max(z1, z2) < zMin || Math.min(z1, z2) > zMax) continue;
+      decals.push({ z0: Math.min(z1, z2), y: 3 - heightAt((z1 + z2) / 2), c: PAL.stone, pts: [[x1, z1], [x2, z2], [x2 + 14, z2 + 40], [x1 + 14, z1 + 40]] });
+    }
+  }
+  for (const [u, type] of JUNCTIONS) {
+    const z = u * U; if (!near(z) && !near(z + 1700)) continue;
+    if (type === 'stream') {
+      decals.push({ z0: z, c: '#939285', pts: [[-76, z], [-76, z + 90], [-700, z + 400], [-700, z + 220]] });
+      decals.push({ z0: z + 1, c: '#679898', pts: [[-76, z + 30], [-76, z + 60], [-700, z + 330], [-700, z + 290]] });
+    } else if (type === 'circle') {
+      const ring = (r, c) => { const pts = []; for (let j = 0; j < 32; j++) { const a = j * Math.PI / 16; pts.push([-230 + Math.cos(a) * r, z + 150 + Math.sin(a) * r]); } decals.push({ z0: z + 150 - r, c, pts }); };
+      ring(150, '#505760'); ring(70, '#d9c9aa'); ring(60, '#728a69');
+    } else if (type === 'bypass') {
+      for (let j = 0; j < 12; j++) {
+        const t0 = j / 12, t1 = (j + 1) / 12, l0 = -76 - 145 * Math.sin(t0 * Math.PI), l1 = -76 - 145 * Math.sin(t1 * Math.PI);
+        const za = z + t0 * 50 * U, zb = z + t1 * 50 * U;
+        decals.push({ z0: za, c: '#596069', pts: [[l0 - 29, za], [l0 + 29, za], [l1 + 29, zb], [l1 - 29, zb]] });
+      }
+    } else decals.push({ z0: z, c: '#4e5861', pts: [[-76, z], [-76, z + 70], [-700, z + 300], [-700, z + 230]] });
+  }
+
+  // rotondes de la carretera: illeta al mig, línia de ceda el pas i triangles pintats al carril
+  for (const rb of rounds) {
+    const c = rb.d; if (!near(c)) continue;
+    const ring = (r, col, z0) => { const pts = []; for (let j = 0; j < 20; j++) { const a = j * Math.PI / 10; pts.push([Math.cos(a) * r, c + Math.sin(a) * r * 1.6]); } decals.push({ z0: z0 ?? c - r * 1.6, c: col, pts }); };
+    ring(19, '#e9e6d7'); ring(16, '#6f8a62', c - 25);
+    for (let x = 2; x < 76; x += 12) decals.push({ z0: c - 132, z1: c - 124, x0: x, x1: x + 7, c: '#f3efe1' });
+    for (let i = 0; i < 8; i++) { const hw = 18 * (i + 1) / 8; decals.push({ z0: c - 330 + i * 12.5, z1: c - 317.5 + i * 12.5, x0: 38 - hw, x1: 38 + hw, c: '#f3efe1' }); } // triangle pintat
+  }
+
+  // objectes, de lluny cap a prop: [z on toquen a terra, dibuix]
+  const S = [];
+  const i0 = Math.floor(zMin / T), i1 = Math.floor(zMax / T);
+  for (let i = i0; i <= i1; i++) {
+    const z = i * T, tw = townAt(z + T / 2), zr = z - camZ;
+    const r1 = hash(i, 1), r2 = hash(i, 2), r3 = hash(i, 3), r4 = hash(i, 4), r5 = hash(i, 5);
+    const junction = JUNCTIONS.some(([u]) => Math.abs(u * U - z) < 600) || FUEL_STOPS.some(([u]) => u * U - z < 1100 && z - u * U < 450); // a la benzinera no hi ha cases
+    if (tw && !junction) {
+      const kind = tw.kind, ht = kind === 'hotel' ? 200 : (150 + Math.floor(r2 * 4) * 31) * 0.55, depth = 70 + r3 * 50;
+      const col = PAL.plaster[Math.floor(r1 * 4)];
+      if (r4 > 0.12 || kind === 'hotel') S.push([z + 6, () => {
+        const z0 = z + 6, z1 = z + T - 6, x0 = -100 - depth, x1 = -100, xm = (x0 + x1) / 2;
+        const R = box(x0, x1, z0, z1, 0, ht, col, { side: PAL.wall });
+        if (!R) return;
+        const f = R.f;
+        // teulada a dues aigües, com al prototip
+        poly([proj(x1 + 2, z0, ht), proj(x1 + 2, z1, ht), proj(xm, z1, ht + 26), proj(xm, z0, ht + 26)], colr(PAL.roofSide, 0, f));
+        poly([proj(x0 - 2, z0, ht), proj(x1 + 2, z0, ht), proj(xm, z0, ht + 26)], colr(PAL.roof, 0, f));
+        if (zr > 2600) return;
+        for (let fl = 10; fl < ht - 14; fl += 30) for (let wi = 0; wi < 3; wi++) {
+          const za = z + 18 + wi * 32, lit = dark > 0.3 && hash(i * 7 + wi, fl) > 0.45;
+          const pts = [proj(-99.5, za, fl), proj(-99.5, za + 14, fl), proj(-99.5, za + 14, fl + 15), proj(-99.5, za, fl + 15)];
+          poly(pts, lit ? '#ffd98a' : colr(PAL.window, 0, f));
+          if (lit) glow((pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2, Math.abs(pts[1][0] - pts[0][0]) + 3, '#ffcf70', 0.35);
+        }
+      }]);
+      if (r3 > 0.55) S.push([z + 80, () => tree(-86, z + 80)]);
+      if (i % 3 === 0) S.push([z + 30, () => {
+        const p = sprite(-88, z + 30, ART, C => { rect(C('#4a5056'), -1, -66, 2, 66); rect(C('#4a5056'), 0, -66, 14, 2); rect(C(dark > 0.3 ? '#ffe7a6' : '#d9dcd6'), 9, -65, 7, 3); });
+        if (p && dark > 0.3) glow(p[0] + 12 * p[2] * ART, p[1] - 63 * p[2] * ART, 14 * p[2], '#ffd27a', 0.3 * dark);
+      }]);
+      if (kind === 'beach' || kind === 'hotel' || r5 < 0.3) S.push([z + 60, () => umbrellas(175 + r5 * 20, z + 60)]);
+    } else if (!tw && !junction) {
+      if (r2 < 0.1) S.push([z + 10, () => box(-230, -160, z + 10, z + 80, 0, 34, '#e5d9b9', { top: PAL.roof })]);
+      const n = 1 + Math.floor(r3 * 3);
+      for (let k = 0; k < n; k++) { const tz = z + hash(i, 20 + k) * T, tx = -110 - hash(i, 10 + k) * 260; S.push([tz, () => pine(tx, tz, 10 + hash(i, 30 + k) * 6)]); }
+      if (r4 < 0.5) S.push([z + 50, () => tuft(-95 - r5 * 200, z + 50)]);
+    }
+    if (!tw && i % 5 === 0) S.push([z + 20, () => cypress(i % 10 === 0 ? -92 : 100, z + 20)]);
+  }
+  for (const t of TOWNS) {
+    const zl = t.kind === 'light' ? t.at - 90 * U : t.at + 1400; // el far de Calella, dalt del Capaspre, abans d'entrar al poble
+    if (t.kind !== 'port' && near(zl)) {
+      const left = t.kind === 'light' || t.kind === 'chapel' || t.kind === 'villa' || t.kind === 'hotel' || t.kind === 'fields';
+      const x = t.kind === 'rock' ? 330 : t.kind === 'beach' ? 185 : left ? (t.kind === 'fields' ? -160 : -260) : 200;
+      if (t.kind === 'beach') S.push([zl, () => umbrellas(185, zl)]);
+      else S.push([zl, () => t.kind === 'light' ? landmark('light', -340, zl, 6, 2.6) : landmark(t.kind, x, zl, x > 160 ? seaY(x, zl) : 0)]);
+    }
+    if (t.at > 0 && near(t.at)) S.push([t.at, () => townSign(t.name, t.at, false)]);
+    if (t.at > 0 && near(t.at + 90)) S.push([t.at + 90, () => limSign(t.at + 90, 50)]);
+    if (t.b < FINISH && near(t.b)) { S.push([t.b, () => townSign(t.name, t.b, true)]); S.push([t.b + 90, () => limSign(t.b + 90, 80)]); }
+  }
+  for (const rb of rounds) {
+    if (near(rb.d - 420)) S.push([rb.d - 420, () => yieldSign(rb.d - 420)]);
+    if (near(rb.d)) S.push([rb.d, () => { tuft(-10, rb.d); roundaboutPost(rb.d); }]);
+  }
+  { const zf = TOWNS.find(t => t.kind === 'light'); const zs = zf && zf.at - 90 * U - 2600; if (zs && near(zs)) S.push([zs, () => brownSign(zs, 'Far de Calella')]); }
+  for (const b of BOATS) if (near(b.d)) S.push([b.d, () => boat(b)]);
+  for (const [u, type] of JUNCTIONS) if (type === 'C-61' && near(u * U)) S.push([u * U, () => sprite(-110, u * U, ART, C => {
+    rect(C('#515e5d'), -2, -58, 4, 58); rect(C('#286957'), -53, -48, 52, 17);
+    ctx.fillStyle = C('#ffffff'); ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('← C-61', -50, -35);
+  })]);
+  for (let z = Math.ceil(zMin / 160) * 160; z < zMax; z += 160) S.push([z, () => { box(108, 111, z, z + 3, 0, 72, '#6b7774'); box(108, 158, z, z + 3, 68, 71, '#6b7774'); }]);
+  for (const r of radars) { if (near(r.d - 420)) S.push([r.d - 420, () => radarSign(r.d - 420)]); if (near(r.d)) S.push([r.d, () => radarBox(r.d, r)]); }
+  for (const L of lights) {
+    if (!near(L.d)) continue;
+    S.push([L.d, () => trafficLight(L)]);
+    if (L.st === 'r') for (let k = 0; k < 3; k++) {
+      const dir = k % 2 ? -1 : 1, sp = 34 + k * 7;
+      const x = dir > 0 ? -90 + L.red * sp : 100 - L.red * sp, pz = L.d + 28 + k * 12;
+      if (x < -100 || x > 110) continue;
+      S.push([pz, () => sprite(x, pz, ART, C => { rect(C(['#5f7f86', '#bf776d', '#85b3aa'][k]), -5, -24, 10, 18); rect(C('#3a3a3a'), -4, -7, 3, 7); rect(C('#3a3a3a'), 1, -7, 3, 7); ctx.fillStyle = C('#d9b38c'); ctx.beginPath(); ctx.arc(0, -29, 4.5, 0, 7); ctx.fill(); })]);
+    }
+  }
+  for (const it of items) {
+    if (it.type === 'fuel') for (const [dd, txt] of [[3000, '1 km'], [1500, '500 m']]) if (near(it.d - dd)) S.push([it.d - dd, () => fuelSign(it.d - dd, txt)]);
+    if (!near(it.d)) continue;
+    if (it.type === 'fuel') S.push([it.d - 230, () => fuelStation(it)]);
+    S.push([it.d, () => pickupItem(it)]);
+  }
+  if (near(FINISH - 2)) S.push([FINISH - 2, () => sprite(82, FINISH - 2, ART, C => {
+    rect(C('#554b40'), 0, -78, 5, 78); rect(C('#284f49'), -36, -93, 78, 24);
+    ctx.fillStyle = C('#fff2ce'); ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('BLANES', -24, -76);
+  })]);
+  for (const t of trains) for (let k = 0; k < t.n; k++) {
+    const dc = t.d - t.dir * k * 74, X = t.x - MID;
+    if (dc + 35 < zMin || dc - 35 > zMax) continue;
+    S.push([dc - 35, () => { box(X - 11, X + 11, dc - 35, dc + 35, 4, 38, '#d5e1de', { top: '#a6bdbb', front: k === 0 || k === t.n - 1 ? '#ea8955' : '#d5e1de' }); box(X - 11.3, X + 11.3, dc - 35.3, dc + 35, 17, 30, '#254d5b', { top: '#a6bdbb' }); }]);
+  }
+  for (const c of cars) S.push([c.d - c.h / 2, () => drawVehicle(c, false)]);
+  const showPlayer = !(P.inv > 0 && Math.floor(P.inv * 10) % 2);
+  if (showPlayer) S.push([P.d - P.h / 2, () => drawVehicle({ x: P.x, d: P.d, w: P.w, h: P.h, ride: P.ride, rot: 0, dir: 1, crashed: 0 }, true)]);
+  S.sort((a, b) => b[0] - a[0]);
+
+  let si = 0;
+  for (let k = NSEG; k >= 0; k--) {
+    drawSegment(k);
+    const zk = (n0 + k) * SEG;
+    while (si < S.length && S[si][0] >= zk) { if (S[si][0] < zMax) S[si][1](); si++; }
+  }
+  // partícules
+  for (const p of parts) {
+    if (p.d - camZ < NEAR) continue;
+    const pr = proj(p.x - MID, p.d, p.col === 'smoke' ? 18 + (1 - p.life / p.max) * 20 : 10), a = p.life / p.max;
+    if (p.col === 'smoke') { ctx.fillStyle = `rgba(70,70,70,${a * 0.35})`; ctx.beginPath(); ctx.arc(pr[0], pr[1], p.s * pr[2] * (2 - a), 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = p.col === 'spark' ? `rgba(255,200,80,${a})` : `rgba(200,230,255,${a})`; ctx.fillRect(pr[0], pr[1], p.s * pr[2], p.s * pr[2]); }
+  }
+  // nit: enfosqueix l'escena i després hi suma les llums (prototip: lighting)
+  if (dark > 0) { ctx.fillStyle = `rgba(7,17,45,${0.62 * dark})`; ctx.fillRect(0, HZ - 2, W, H - HZ + 2); }
+  ctx.globalCompositeOperation = 'screen';
+  for (const g of glows) {
+    if (g[0] === 'cone') { ctx.globalAlpha = dark; poly(g[1], g[2]); continue; }
+    const [x, y, r, c, a, solid] = g; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = c;
+    if (solid) { // llum opaca (intermitents): es veu també de dia
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, r), 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'screen'; continue;
+    }
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1, r), 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (P.v > 105) { // ratlles de velocitat
+    ctx.strokeStyle = `rgba(255,255,255,${(P.v - 105) / 160})`; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const y = HZ + 40 + hash(Math.floor(wall * 20) + k, 3) * (H - HZ - 60), side = k % 2 ? W - 8 : 8; ctx.moveTo(side, y); ctx.lineTo(side + (k % 2 ? -1 : 1) * 30, y + 40); }
+    ctx.stroke();
+  }
+}
+
+// Indicadors en pantalla (amb l'estil del prototip: plaques verd fosc i text crema) i composició del fotograma
+const HUDC = { panel: 'rgba(23,54,56,.93)', cream: '#fff0cf', dim: '#b9c7bf', amber: '#ffcb6c', turbo: '#16c8df', bad: '#ff8a6e', ok: '#83d399', font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' };
+const font = (w, px) => `${w} ${px}px ${HUDC.font}`;
+
+// Minimapa amb el traçat real de la costa (prototip: gps), amb el mar i els pobles
+const SHORT = { 'Sant Andreu de Llavaneres': 'Llavaneres', 'Sant Vicenç de Montalt': 'St. Vicenç', "Caldes d'Estrac": 'Caldes', 'Arenys de Mar': 'Arenys', 'Canet de Mar': 'Canet', 'Sant Pol de Mar': 'Sant Pol', 'Pineda de Mar': 'Pineda', 'Santa Susanna': 'Sta. Susanna', 'Malgrat de Mar': 'Malgrat' };
+function drawGPS(x, y, w, h) {
+  ctx.save(); ctx.fillStyle = HUDC.panel; rr(x, y, w, h, 6); ctx.fill();
+  ctx.beginPath(); ctx.rect(x + 3, y + 3, w - 6, h - 6); ctx.clip();
+  const z = 0.62, o = mapPoint(P.d), cx = x + w * 0.42, cy = y + h * 0.6;
+  const pr = p => [cx + (p[0] - o[0]) * z, cy + (p[1] - o[1]) * z];
+  ctx.fillStyle = '#2d5b4f'; ctx.fillRect(x, y, w, h); // terra
+  // mar: tot el que queda a la dreta de la carretera
+  const pts = [], d0 = P.d - 420 * U, d1 = P.d + 520 * U;
+  for (let d = d0; d <= d1; d += 6 * U) pts.push(mapPoint(d));
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)];
+    const dx = q[0] - r[0], dy = q[1] - r[1], L = Math.hypot(dx, dy) || 1;
+    const [sx, sy] = pr([p[0] - dy / L * 5, p[1] + dx / L * 5]);
+    i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+  });
+  const last = pts[pts.length - 1], first = pts[0];
+  ctx.lineTo(...pr([last[0] + 400, last[1] + 400])); ctx.lineTo(...pr([first[0] + 400, first[1] + 400]));
+  ctx.closePath(); ctx.fillStyle = '#3f8f96'; ctx.fill();
+  // ruta: feta (fosca) i per fer (ambre)
+  const path = (a, b, col, lw) => { ctx.beginPath(); for (let d = a; d <= b; d += 5 * U) { const [px, py] = pr(mapPoint(d)); d === a ? ctx.moveTo(px, py) : ctx.lineTo(px, py); } ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(); };
+  path(Math.max(0, d0), P.d, '#c9b48a', 3);
+  path(P.d, Math.min(FINISH, d1), '#f4cc84', 4.5);
+  // pobles
+  ctx.font = font(700, 9); ctx.textAlign = 'left';
+  for (const t of TOWNS) {
+    const [tx, ty] = pr(mapPoint(t.at + 30 * U));
+    if (tx < x - 20 || tx > x + w + 20 || ty < y - 20 || ty > y + h + 20) continue;
+    ctx.fillStyle = '#fff3d3'; ctx.beginPath(); ctx.arc(tx, ty, 2.5, 0, 7); ctx.fill();
+    const name = SHORT[t.name] || t.name;
+    ctx.strokeStyle = 'rgba(20,45,48,.85)'; ctx.lineWidth = 3; ctx.strokeText(name, tx - 4 - ctx.measureText(name).width, ty + 3);
+    ctx.fillText(name, tx - 4 - ctx.measureText(name).width, ty + 3);
+  }
+  // benzineres
+  for (const it of items) {
+    if (it.type !== 'fuel' || it.taken) continue;
+    const [fx, fy] = pr(mapPoint(it.d));
+    if (fx < x - 10 || fx > x + w + 10 || fy < y - 10 || fy > y + h + 10) continue;
+    ctx.fillStyle = '#fff3d3'; rr(fx - 6, fy - 6, 12, 12, 2); ctx.fill();
+    ctx.fillStyle = '#2f5d7a'; rr(fx - 5, fy - 5, 10, 10, 2); ctx.fill();
+    ctx.fillStyle = '#fff3d3'; ctx.fillRect(fx - 2.5, fy - 3, 4, 6.5); ctx.fillRect(fx + 1.5, fy - 2, 2, 1);
+  }
+  // tu
+  ctx.fillStyle = '#fc805d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.font = font(800, 10); ctx.fillStyle = '#fff'; ctx.fillText('GPS', x + 7, y + 15);
+  const left = Math.max(0, (FINISH - P.d) / KM);
+  ctx.textAlign = 'right'; ctx.font = font(700, 9); ctx.fillStyle = HUDC.cream; ctx.fillText(`Blanes ${left.toFixed(1).replace('.', ',')} km`, x + w - 7, y + h - 7);
+  ctx.restore();
+}
+let limGrow = 0; // 0 = senyal normal, 1 = senyal gran (vas massa de pressa)
+function gauge(x, y, w, label, parts) {
+  ctx.fillStyle = HUDC.dim; ctx.font = font(700, 9); ctx.textAlign = 'left'; ctx.fillText(label, x, y - 3);
+  ctx.fillStyle = '#182e35'; rr(x, y, w, 8, 3); ctx.fill();
+  for (const [v, c] of parts) { ctx.fillStyle = c; rr(x, y, Math.max(0, w * clamp(v, 0, 1)), 8, 3); ctx.fill(); }
+  ctx.strokeStyle = '#efead5'; ctx.lineWidth = 1; rr(x, y, w, 8, 3); ctx.stroke();
+}
+
+function drawHUD() {
+  const top = 10, stop = stopAt(P.d), tw = townAt(P.d);
+  // lloc emblemàtic i poble (prototip: placa a dalt a l'esquerra)
+  ctx.font = font(800, 14);
+  const pw = Math.min(W * 0.55, Math.max(150, ctx.measureText(stop.place).width + 24));
+  ctx.fillStyle = HUDC.panel; rr(10, top, pw, 72, 5); ctx.fill();
+  ctx.fillStyle = HUDC.cream; ctx.textAlign = 'left'; ctx.fillText(stop.place, 20, top + 20);
+  ctx.font = font(600, 11); ctx.fillStyle = HUDC.dim;
+  let sub = `${tw ? tw.name : 'Carretera'} · PK ${pkAt(Math.max(0, P.d)).toFixed(1).replace('.', ',')}`;
+  while (ctx.measureText(sub).width > pw - 22 && sub.length > 8) sub = sub.slice(0, -2) + '…';
+  ctx.fillText(sub, 20, top + 36);
+  ctx.font = font(800, 18); ctx.fillStyle = '#fff'; ctx.fillText(fmtTime(clock), 20, top + 60);
+  if (penalty) { ctx.font = font(800, 13); ctx.fillStyle = HUDC.bad; ctx.fillText(`+${fmtPen(penalty)}`, 20 + ctx.measureText('00:00.0').width + 34, top + 59); }
+  // benzina/turbo i danys
+  const gw = Math.min(124, pw - 20);
+  ctx.fillStyle = HUDC.panel; rr(10, top + 78, gw + 20, 52, 5); ctx.fill();
+  gauge(20, top + 94, gw, P.turbo > 0 ? 'BENZINA · TURBO' : 'BENZINA', [[P.fuel / 100, P.fuel < 20 ? HUDC.bad : HUDC.amber], [P.turbo / TUNING.turboTime, HUDC.turbo]]);
+  gauge(20, top + 118, gw, 'DANYS', [[P.dmg / 100, P.dmg > 66 ? '#ff4b3e' : P.dmg > 33 ? HUDC.amber : HUDC.ok]]);
+
+  // columna dreta: GPS, velocitat i límit
+  const gw2 = 150, gh2 = 120, gx = W - gw2 - 10, gy = top + 44;
+  drawGPS(gx, gy, gw2, gh2);
+  const cx = W - 48, cy = gy + gh2 + 42, lim = limitAt(P.d), over = overLimit(P.v, lim);
+  ctx.fillStyle = HUDC.panel; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#35545a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 26, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+  ctx.strokeStyle = over ? HUDC.bad : HUDC.amber; ctx.beginPath(); ctx.arc(cx, cy, 26, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * clamp(P.v / 160, 0, 1))); ctx.stroke();
+  ctx.fillStyle = over ? HUDC.bad : '#fff'; ctx.textAlign = 'center'; ctx.font = font(800, 19); ctx.fillText(Math.round(P.v), cx, cy + 6);
+  ctx.fillStyle = HUDC.dim; ctx.font = font(700, 8); ctx.fillText('km/h', cx, cy + 18);
+  const ly = cy + 54;
+  // intermitents al quadre (com els pilots verds d'un cotxe)
+  if ((P.blink || P.hazardT > 0) && Math.floor(wall * 3.2) % 2 === 0) {
+    ctx.fillStyle = P.hazardT > 0 ? '#ffa31a' : '#5fe08a';
+    const arrow = dir => { const ax = cx + dir * 44; ctx.beginPath(); ctx.moveTo(ax + dir * 8, cy); ctx.lineTo(ax - dir * 4, cy - 8); ctx.lineTo(ax - dir * 4, cy + 8); ctx.fill(); };
+    if (P.hazardT > 0 || P.blink < 0) arrow(-1);
+    if (P.hazardT > 0 || P.blink > 0) arrow(1);
+  }
+  // senyal de límit: si corres massa, es fa gran; quan el respectes, torna a la mida i al lloc de sempre
+  limGrow += ((over && state === 'play' ? 1 : 0) - limGrow) * 0.12;
+  const g = limGrow, pulse = over ? 1 + 0.05 * Math.sin(wall * 12) : 1, ls = (1 + 1.3 * g) * pulse;
+  const sx = (cx - 16) + (W - 62 - (cx - 16)) * g, sy = ly + 24 * g;
+  if (g > 0.02) { ctx.fillStyle = `rgba(0,0,0,${0.25 * g})`; ctx.beginPath(); ctx.arc(sx + 3, sy + 4, 17 * ls, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#c8463a'; ctx.beginPath(); ctx.arc(sx, sy, 17 * ls, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f3efe1'; ctx.beginPath(); ctx.arc(sx, sy, 12.5 * ls, 0, 7); ctx.fill();
+  ctx.fillStyle = '#243c40'; ctx.font = font(900, 13 * ls); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lim, sx, sy + ls); ctx.textBaseline = 'alphabetic';
+  const L = lights.find(l => l.d - P.d > -10 && l.d - P.d < 700 && l.st !== 'g');
+  if (L) { ctx.fillStyle = '#202e32'; rr(cx + 6, ly - 13, 24, 26, 5); ctx.fill(); ctx.fillStyle = L.st === 'a' ? '#efbb61' : '#ee6552'; ctx.beginPath(); ctx.arc(cx + 18, ly, 7, 0, 7); ctx.fill(); }
+
+  // avisos
+  ctx.textAlign = 'center';
+  toasts.forEach((t, k) => {
+    const a = Math.min(1, t.t / 0.4) * 0.9, y = Math.max(top + 150, H * 0.3) + k * 29; // al 90 %
+    ctx.globalAlpha = a; ctx.font = font(800, 12.6);
+    const w = ctx.measureText(t.text).width + 23;
+    ctx.fillStyle = t.col; rr(W / 2 - w / 2, y - 16, w, 24, 5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(t.text, W / 2, y + 1); ctx.globalAlpha = 1;
+  });
+  // rètol en entrar o sortir d'un poble (prototip: placa crema amb vora terrosa)
+  if (banner) {
+    ctx.globalAlpha = clamp(Math.min(1, banner.t / 0.4, (2.8 - banner.t) / 0.3 + 0.2), 0, 1);
+    const y = Math.max(top + 352, H * 0.36); // per sota del velocímetre i del senyal de límit
+    let fs = 26; ctx.font = font(900, fs);
+    while (ctx.measureText(banner.name).width > W - 120 && fs > 14) { fs--; ctx.font = font(900, fs); }
+    const w = Math.max(200, ctx.measureText(banner.name).width + 48);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(W / 2 - w / 2 + 4, y - 30 + 5, w, 60, 4); ctx.fill();
+    ctx.fillStyle = '#f3efe1'; rr(W / 2 - w / 2, y - 30, w, 60, 4); ctx.fill();
+    ctx.strokeStyle = '#954831'; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - w / 2 + 5, y - 25, w - 10, 50);
+    ctx.fillStyle = '#243c40'; ctx.fillText(banner.name, W / 2, y + (banner.place && !banner.end ? 2 : 9));
+    if (banner.place && !banner.end) { ctx.font = font(600, 12); ctx.fillStyle = '#5c6a64'; ctx.fillText(banner.place, W / 2, y + 18); }
+    if (banner.end) { ctx.strokeStyle = '#954831'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(W / 2 - w / 2 + 12, y + 20); ctx.lineTo(W / 2 + w / 2 - 12, y - 18); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  // rètols d'avís a baix, entre el vehicle i els botons, al 90 % i una mica transparents
+  // (els botons tàctils són 64 px més amunt per no quedar sota la insígnia de Netlify)
+  let slot = 0;
+  const card = (t, total, head, l1, l2, l3) => {
+    const al = clamp(Math.min((total - t) / 0.2, t / 0.4), 0, 1), bw = Math.min(W - 40, 300), bh = 100;
+    ctx.save(); ctx.translate(W / 2, H - 150 - bh * 0.9 - slot * 96); ctx.scale(0.9, 0.9); slot++;
+    const bx = -bw / 2;
+    ctx.globalAlpha = al * 0.9; ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(bx + 4, 5, bw, bh, 8); ctx.fill();
+    ctx.fillStyle = '#f3efe1'; rr(bx, 0, bw, bh, 8); ctx.fill();
+    ctx.fillStyle = '#b8483a'; rr(bx, 0, bw, 34, 8); ctx.fill(); ctx.fillRect(bx, 24, bw, 10);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = font(900, 18); ctx.fillText(head, 0, 24);
+    ctx.fillStyle = '#243c40'; ctx.font = font(800, 15); ctx.fillText(l1, 0, 56);
+    ctx.fillStyle = '#5c4a40'; ctx.font = font(600, 13); ctx.fillText(l2, 0, 77);
+    if (l3) { ctx.fillStyle = '#8a7a6e'; ctx.font = font(600, 11); ctx.fillText(l3, 0, 93); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  };
+  if (accident) card(accident.t, 3.5, '⚠ Has tingut un accident', 'Condueix amb prudència.', 'Els altres també han pres mal.', accident.what);
+  if (ticket) card(ticket.t, 3.2, '📸 Flaix del radar', 'Multa per excés de velocitat', `${ticket.v} km/h en zona de ${ticket.lim} · +${fmtPen(ticket.secs)}`, 'Respecta els límits');
+  if (P.stall > 0) {
+    ctx.font = font(800, 16); ctx.fillStyle = HUDC.panel; const t = `Sense benzina. Tornes a la carretera en ${Math.ceil(P.stall)} s`;
+    const w = ctx.measureText(t).width + 30; rr(W / 2 - w / 2, H * 0.45 - 20, w, 32, 6); ctx.fill(); ctx.fillStyle = HUDC.cream; ctx.fillText(t, W / 2, H * 0.45 + 1);
+  }
+  if (state === 'count') {
+    const n = Math.ceil(countT), s = n > 0 ? String(n) : 'Som-hi!';
+    ctx.font = `italic 900 ${n > 0 ? 84 : 56}px ${HUDC.font}`; ctx.fillStyle = HUDC.cream; ctx.strokeStyle = '#162e31'; ctx.lineWidth = 8;
+    ctx.strokeText(s, W / 2, H * 0.45); ctx.fillText(s, W / 2, H * 0.45);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.9})`; ctx.fillRect(0, 0, W, H); }
+}
+
+function render() {
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  ctx.save();
+  if (shake > 0) ctx.translate(rnd(-shake, shake), rnd(-shake, shake));
+  render3D();
+  ctx.restore();
+  drawHUD();
+}
+
+// Arrencada, bucle principal, interfície i entrada
+const cv = document.getElementById('cv');
+let ctx = cv.getContext('2d'); // es canvia un moment per dibuixar les miniatures dels vehicles
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  wall += dt; hornCd -= dt;
+  if (state === 'play' || state === 'count' || state === 'win' || state === 'over') {
+    if (state === 'count') { countT -= dt; if (countT <= -0.6) state = 'play'; }
+    if (state === 'play') clock += dt;
+    if (state === 'win' || state === 'over') { inp.up = false; inp.down = state === 'win'; endTimer -= dt; if (endTimer <= 0 && $('end').hidden) showEnd(state === 'win'); }
+    if (state !== 'count') updatePlayer(dt);
+    updateLights(dt);
+    spawnTick(false);
+    updateCars(dt);
+    updateTrains(dt);
+    updateParts(dt);
+    shake = Math.max(0, shake - dt * 30); flash = Math.max(0, flash - dt * 2);
+  }
+  engineTick();
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ---------- UI ----------
+function recText() { const r = parseFloat(store('n2-record')); return isFinite(r) ? `Rècord: ${fmtTime(r)}` : 'Encara no hi ha rècord. Fes el primer.'; }
+function start() {
+  initAudio(); reset(); state = 'count'; countT = 3; lastBeat = -1;
+  $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true;
+  beep(440, 0.15, 0); beep(440, 0.15, 1); beep(440, 0.15, 2); beep(880, 0.35, 3);
+}
+function showEnd(won) {
+  const total = totalTime(clock, penalty);
+  $('endPlate').textContent = 'NII';
+  $('endTitle').textContent = won ? 'Has arribat a Blanes' : 'Fi del trajecte';
+  $('endLede').textContent = won
+    ? 'Ja has arribat a Blanes per visitar la Palomera. Busca aparcament...' + (fines === 0 && crashes === 0 ? ' I sense ni una multa ni un cop.' : '')
+    : `El ${RIDES[P.ride].name} ha quedat fet pols al PK ${pkAt(P.d).toFixed(1).replace('.', ',')}, ${townAt(P.d) ? 'a ' + townAt(P.d).name : 'entre pobles'}.`;
+  let rows = `<dt>Temps de conducció</dt><dd>${fmtTime(clock)}</dd><dt>Multes (${fines})</dt><dd>+${fmtPen(penalty)}</dd><dt>Xocs</dt><dd>${crashes}</dd>`;
+  if (won) rows += `<dt class="total">Temps total</dt><dd class="total">${fmtTime(total)}</dd>`;
+  else rows += `<dt>Recorregut</dt><dd>${fmtKm(P.d)} de ${fmtKm(FINISH)} km</dd>`;
+  rows = `<dt>Vehicle</dt><dd>${RIDES[P.ride].name}</dd>` + rows + (night.town ? `<dt>Es va fer fosc a</dt><dd>${night.town.name}</dd>` : '');
+  $('endStats').innerHTML = rows;
+  let rec = parseFloat(store('n2-record'));
+  if (won && (!isFinite(rec) || total < rec)) { store('n2-record', String(total)); $('endRec').innerHTML = '<span class="new">Rècord nou!</span>'; }
+  else $('endRec').textContent = recText();
+  $('end').hidden = false; $('bAgain').focus();
+}
+function setPause(on) {
+  if (on && (state === 'play' || state === 'count')) { state = 'pause'; $('pauseInfo').textContent = `${stopAt(P.d).place} · PK ${pkAt(P.d).toFixed(1).replace('.', ',')} · ${fmtTime(clock)}${penalty ? ` (+${fmtPen(penalty)})` : ''}`; $('pause').hidden = false; $('bResume').focus(); }
+  else if (!on && state === 'pause') { state = 'play'; $('pause').hidden = true; last = performance.now(); }
+}
+function setMute(m) { muted = m; store('n2-mute', m ? '1' : '0'); $('bMute').textContent = m ? '×' : '♪'; $('bMute').setAttribute('aria-label', m ? 'Activa el so' : 'Silencia'); if (master) master.gain.value = m ? 0 : 0.55; }
+
+$('bStart').onclick = start; $('bAgain').onclick = start;
+$('bResume').onclick = () => setPause(false);
+$('bRestart').onclick = start;
+function showMenu() {
+  state = 'menu'; $('pause').hidden = true; $('end').hidden = true; $('menu').hidden = false; $('menu').classList.add('pick');
+  $('recMenu').textContent = recText(); $('bStart').focus();
+}
+const enterMenu = () => { $('menu').classList.add('pick'); $('recMenu').textContent = recText(); $('bStart').focus(); };
+$('bEnter').onclick = enterMenu;
+$('bMenu').onclick = showMenu; $('bEndMenu').onclick = showMenu;
+
+// ---------- Portada (prototip: coverArt) i tria de vehicle ----------
+function coverArt() {
+  const g = $('art').getContext('2d');
+  const sh = (c, pts) => { g.fillStyle = c; g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.closePath(); g.fill(); };
+  g.fillStyle = '#f0d5a9'; g.fillRect(0, 0, 540, 960); g.fillStyle = '#fff1bc'; g.beginPath(); g.arc(408, 249, 65, 0, Math.PI * 2); g.fill();
+  sh('#9cae9c', [[0, 364], [48, 310], [96, 337], [146, 287], [209, 318], [281, 299], [358, 370], [0, 405]]);
+  sh('#577c75', [[0, 325], [62, 356], [108, 340], [184, 382], [236, 357], [312, 385], [384, 376], [445, 405], [0, 445]]);
+  sh('#72b4ad', [[0, 396], [540, 368], [540, 850], [0, 850]]);
+  sh('#ded2a7', [[0, 394], [249, 391], [332, 407], [228, 433], [294, 453], [211, 481], [364, 530], [540, 595], [540, 830], [0, 830]]);
+  sh('#344e4c', [[0, 366], [78, 382], [127, 373], [213, 405], [143, 444], [0, 471]]);
+  sh('#31464b', [[0, 445], [194, 416], [261, 405], [286, 406], [220, 420], [178, 446], [256, 482], [540, 599], [540, 960], [0, 960]]);
+  sh('#e9d5a6', [[27, 810], [55, 810], [278, 555], [269, 551]]); sh('#e9d5a6', [[231, 492], [237, 494], [207, 465], [203, 463]]);
+  for (const [x, y, k] of [[410, 407, 1], [477, 425, 0.7], [360, 430, 0.52]]) { sh('#fcf1ca', [[x, y], [x, y - 37 * k], [x + 14 * k, y]]); sh('#355b60', [[x - 9 * k, y + 2], [x + 20 * k, y + 2], [x + 13 * k, y + 6]]); }
+  g.save(); g.translate(289, 667); g.rotate(0.13); g.scale(2.9, 2.9);
+  sh('#223638', [[-33, 7], [24, 9], [34, 0], [19, -12], [-23, -9]]);
+  sh('#be593c', [[-27, -4], [-27, -22], [-17, -53], [14, -52], [25, -21], [23, -4]]);
+  sh('#e7a169', [[-19, -34], [-15, -52], [14, -51], [18, -34]]);
+  sh('#27434a', [[-22, -20], [-17, -34], [15, -34], [20, -19]]);
+  sh('#71918e', [[-18, -22], [-14, -32], [5, -32], [-7, -22]]);
+  g.fillStyle = '#ff7851'; g.fillRect(-25, -15, 8, 5); g.fillRect(15, -15, 8, 5); g.fillStyle = '#e4dac4'; g.fillRect(-25, -5, 49, 3); g.fillRect(-6, -12, 12, 4);
+  g.restore();
+}
+function rideThumbs() {
+  const main = ctx;
+  document.querySelectorAll('canvas[data-ride]').forEach(c => {
+    ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+    const id = c.dataset.ride, k = id === 'impala' ? 1.25 : 1.3;
+    ctx.save(); ctx.translate(c.width / 2, c.height - 10); ctx.scale(k, k);
+    const C = h => h;
+    if (id === 'simca') artSimca(C); else if (id === '600') art600(C, '#a5c5b9', false); else artImpala(C, '#b54e36', false);
+    ctx.restore();
+  });
+  ctx = main;
+}
+document.querySelectorAll('#rides input').forEach(r => {
+  r.checked = r.value === rideId;
+  r.onchange = () => { if (r.checked) { rideId = r.value; store('n2-ride', rideId); } };
+});
+const opt = { sens: parseFloat(store('n2-sens')) || 1.2 };
+$('optMusic').checked = audioOpts.music; $('optAmbient').checked = audioOpts.ambient; $('optSens').value = opt.sens;
+$('optMusic').onchange = e => { audioOpts.music = e.target.checked; store('n2-music', e.target.checked ? '1' : '0'); };
+$('optAmbient').onchange = e => { audioOpts.ambient = e.target.checked; store('n2-ambient', e.target.checked ? '1' : '0'); };
+$('optSens').oninput = e => { opt.sens = parseFloat(e.target.value); store('n2-sens', String(opt.sens)); };
+coverArt(); rideThumbs();
+
+// Arrossegar el dit sobre la carretera per girar (prototip)
+let drag = null;
+cv.addEventListener('pointerdown', e => { if (state !== 'play' && state !== 'count') return; drag = { id: e.pointerId, x: e.clientX }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  inp.dragDX += (e.clientX - drag.x) * TUNING.dragSteer * opt.sens * 76 / Math.max(1, cv.clientWidth);
+  drag.x = e.clientX;
+});
+const endDrag = () => { drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag); cv.addEventListener('lostpointercapture', endDrag);
+$('bPause').onclick = () => state === 'pause' ? setPause(false) : setPause(true);
+$('bMute').onclick = () => { initAudio(); setMute(!muted); };
+$('recMenu').textContent = recText();
+setMute(muted);
+
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => {
+  const k = KEYMAP[e.code];
+  if (k) { inp[k] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }
+  if (e.code === 'KeyH' && state === 'play') horn();
+  if (e.code === 'KeyP' || e.code === 'Escape') state === 'pause' ? setPause(false) : setPause(true);
+  if (e.code === 'KeyM') setMute(!muted);
+  if (e.code === 'Enter' && state === 'menu' && !$('menu').classList.contains('pick')) { e.preventDefault(); enterMenu(); }
+  else if (e.code === 'Enter' && (state === 'menu' || (!$('end').hidden))) start();
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) inp[k] = false; });
+addEventListener('blur', () => { for (const k in inp) inp[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+
+// touch buttons
+const markCoarse = () => document.documentElement.classList.add('coarse');
+if (matchMedia('(pointer:coarse)').matches) markCoarse();
+addEventListener('touchstart', markCoarse, { passive: true, once: true });
+document.querySelectorAll('.tb').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); inp[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = e => { inp[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+});
+if (matchMedia('(pointer:coarse)').matches) $('keysTxt').textContent = 'Arrossega el dit sobre la carretera per girar, o fes servir les fletxes. GAS i FRE són a la dreta.';
+
+// La pantalla s'adapta: en vertical, 480 px lògics d'amplada; en horitzontal, 420 px lògics d'alçada
+function resize() {
+  // Només vertical (decisió de l'usuari, 2026-11-26): en pantalles amples el joc és una columna centrada
+  const vw = innerWidth, vh = document.body.clientHeight || innerHeight;
+  const cssW = Math.min(vw, Math.max(360, vh * 0.62), 620);
+  stage.style.width = cssW + 'px';
+  const cssH = stage.clientHeight || vh;
+  dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  W = 480; sc = cssW / W; H = cssH / sc;
+  fitCamera();
+}
+addEventListener('resize', resize);
+resize(); reset();
+requestAnimationFrame(frame);
+window.__n2 = { get P() { return P; }, get state() { return state; }, inp, start, get cars() { return cars; }, get clock() { return clock; }, get penalty() { return penalty; },
+  get night() { return night; }, get W() { return W; }, get H() { return H; }, chooseNight, makeCar, get jams() { return jams; } };
+})();
+</script>
+</body>
+</html>
